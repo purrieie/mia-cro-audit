@@ -1,0 +1,658 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Mia Checkout Revamp</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,wght@0,400;0,500;0,700;1,400&family=DM+Mono:wght@400;500&display=swap">
+<style>
+/* Layout: a single reading column like a printed report; prose first, figures inline, hairline rules instead of boxes */
+:root{
+ --bg:#FFFFFF;--fg:#1B1925;--mut:#4F4C60;--dim:#7A7690;--line:#E4E1EC;--soft:#F5F3FA;
+ --acc:#6A4FE0;--acc-soft:#ECE7FD;--good:#1F8A57;--bad:#C63E4E;--warn:#A86F10;--info:#2F6DB5;--track:#EEECF4;
+ --sans:'DM Sans',system-ui,-apple-system,sans-serif;--mono:'DM Mono',ui-monospace,Menlo,monospace}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#121118;--fg:#ECEAF3;--mut:#B7B3C6;--dim:#8C889E;--line:#2A2836;--soft:#1A1922;--acc:#9C84FA;--acc-soft:#251F3D;--good:#5FCB92;--bad:#EE7A88;--warn:#E3B05A;--info:#7FB2EE;--track:#24222E;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#121118;--fg:#ECEAF3;--mut:#B7B3C6;--dim:#8C889E;--line:#2A2836;--soft:#1A1922;--acc:#9C84FA;--acc-soft:#251F3D;--good:#5FCB92;--bad:#EE7A88;--warn:#E3B05A;--info:#7FB2EE;--track:#24222E;color-scheme:dark}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{background:var(--bg);color:var(--fg);font:16px/1.65 var(--sans);margin:0}
+.shell{max-width:1100px;margin:0 auto;display:grid;grid-template-columns:240px minmax(0,1fr);gap:56px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:760px;width:100%;padding-block:48px 64px;min-width:0}
+.sidebar{min-width:0;position:sticky;top:env(safe-area-inset-top,0px);align-self:start;padding-block:48px 24px;display:flex;flex-direction:column;gap:20px;max-height:100vh;overflow:auto}
+.brand{display:flex;flex-direction:column;line-height:1.3}
+.brand span{font-size:13px;color:var(--dim)}.brand b{font-size:17px}
+.snav ol{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:2px;border-left:1px solid var(--line)}
+.snav a{display:flex;gap:10px;padding:7px 12px;margin-left:-1px;border-left:2px solid transparent;color:var(--mut);text-decoration:none;font-size:14.5px;line-height:1.35}
+.snav a .sn{font:500 12.5px var(--mono);color:var(--dim);min-width:12px;padding-top:1px}
+.snav a:hover{color:var(--fg)}
+.snav a[aria-current="page"]{color:var(--fg);border-left-color:var(--acc);font-weight:500;background:var(--soft)}
+.snav a:focus-visible{outline:2px solid var(--acc);outline-offset:-2px}
+.dochead{margin-bottom:28px;padding-bottom:24px;border-bottom:1px solid var(--line)}
+.pager{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:40px;padding-top:20px;border-top:1px solid var(--line)}
+.pager a{display:flex;flex-direction:column;gap:2px;text-decoration:none;color:var(--fg);border:1px solid var(--line);border-radius:8px;padding:10px 14px;font-weight:500;font-size:15px}
+.pager a small{font-size:12.5px;color:var(--dim);font-weight:400}
+.pager a.nx{text-align:right}
+.pager a:hover,.pager a:focus-visible{border-color:var(--acc);outline:none}
+p{margin:0}
+a{color:var(--acc)}
+.eyebrow{font-size:14px;color:var(--dim)}
+h1{font-size:clamp(30px,5vw,42px);line-height:1.12;letter-spacing:-.02em;margin:6px 0 14px;text-wrap:balance}
+h2{font-size:25px;line-height:1.25;letter-spacing:-.01em;margin:0;text-wrap:balance}
+h2 .n{color:var(--dim);font-weight:500;margin-right:8px}
+h3{font-size:18px;line-height:1.3;margin:0}
+h4{font-size:17px;line-height:1.35;margin:0}
+.lede{font-size:18px;color:var(--mut)}
+.meta{display:flex;flex-wrap:wrap;gap:4px 16px;margin-top:16px;font-size:14px;color:var(--dim)}
+.toc{margin-top:28px;padding:16px 0;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+.toc ol{margin:0;padding-left:22px;display:grid;grid-template-rows:repeat(5,auto);grid-auto-flow:column;column-gap:48px;row-gap:2px;font-size:15px}
+.toc li{margin:0;padding-left:2px}
+.toc a{color:var(--fg);text-decoration:none}.toc a:hover{color:var(--acc);text-decoration:underline}
+section.part{margin-top:0;display:flex;flex-direction:column;gap:18px;scroll-margin-top:16px}
+.sub{color:var(--mut)}
+.note{font-size:13.5px;color:var(--dim);line-height:1.55}
+.goal{border-left:3px solid var(--acc);padding:2px 0 2px 16px}
+.goal b{font-weight:700}
+.callout{border-left:3px solid var(--acc);padding:2px 0 2px 16px}
+/* key figures */
+.fun{display:grid;grid-template-columns:repeat(3,1fr);gap:24px;padding:16px 0;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:24px}
+.grid2>*,.fun>*{min-width:0}
+.fc{display:flex;flex-direction:column;gap:6px}
+.fc .t{font-size:14px;color:var(--mut)}
+.fc .v{font:500 30px/1.1 var(--mono);font-variant-numeric:tabular-nums}
+.fc.hot .v{color:var(--bad)}
+.fc .v small{font-size:14px;color:var(--dim)}
+.fc .d{font-size:14px;color:var(--mut)}
+.bar{position:relative;height:6px;background:var(--track);border-radius:3px;margin:4px 0}
+.bar i{position:absolute;inset:0 auto 0 0;border-radius:3px;background:var(--acc)}
+.bar.r i{background:var(--bad)}.bar.g i{background:var(--good)}
+.bar u{position:absolute;top:-4px;bottom:-4px;width:2px;background:var(--fg)}
+/* tables */
+.tw{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{padding:9px 10px;text-align:left;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-size:13px;font-weight:500;color:var(--dim);border-bottom:1px solid var(--fg)}
+td.n,th.n{text-align:right;font-family:var(--mono);font-variant-numeric:tabular-nums}
+.lo{color:var(--bad)}.hi{color:var(--good)}
+/* funnel flow */
+.flow{display:flex;flex-direction:column;padding:8px 0;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+.fs{display:grid;grid-template-columns:minmax(150px,200px) 1fr 84px;gap:14px;align-items:center;padding:6px 0}
+.fs .lb{font-size:15px;line-height:1.25}
+.fs .lb small{display:block;font-size:12px;color:var(--dim)}
+.fs .tr{height:22px;background:var(--track);border-radius:4px;position:relative;overflow:hidden}
+.fs .tr i{position:absolute;inset:0 auto 0 0;background:var(--acc);border-radius:4px}
+.fs.end .tr i{background:var(--good)}
+.fs .vv{font:500 19px var(--mono);text-align:right;font-variant-numeric:tabular-nums;line-height:1.15}
+.fs .vv small{display:block;font-size:12px;color:var(--dim);font-weight:400}
+.fs.side .lb{padding-left:20px;position:relative;color:var(--mut);font-size:14px}
+.fs.side .lb::before{content:"";position:absolute;left:5px;top:-8px;bottom:-8px;border-left:2px dashed var(--line)}
+.fs.side .tr i{opacity:.55}
+.sidehd{font-size:12.5px;color:var(--dim);padding:4px 0 0 20px;position:relative}
+.sidehd::before{content:"";position:absolute;left:5px;top:0;bottom:0;border-left:2px dashed var(--line)}
+.drop{display:grid;grid-template-columns:minmax(150px,200px) 1fr 84px;gap:14px;padding:0}
+.drop span{grid-column:2;font-size:13.5px;color:var(--dim)}
+.drop span::before{content:"↓ "}
+.drop.big span{color:var(--bad);font-weight:500}
+.fh{font-size:18px;margin-top:14px}
+.facts{display:grid;grid-template-columns:repeat(2,1fr);gap:0;border-top:1px solid var(--line)}
+.fact{display:flex;flex-direction:column;gap:4px;padding:16px 16px 16px 0;border-bottom:1px solid var(--line);text-decoration:none;color:var(--fg);min-width:0}
+.fact:hover b,.fact:focus-visible b{color:var(--acc)}.fact:focus-visible{outline:none}
+.fact .fn{font:500 26px/1.1 var(--mono);color:var(--bad);font-variant-numeric:tabular-nums}
+.fact.dem .fn{color:var(--warn)}
+.fact b{font-weight:500;font-size:15.5px;line-height:1.35}
+.fact .fd{font-size:14px;color:var(--mut);line-height:1.45}
+.cmpt{font-size:13px;min-width:760px;table-layout:fixed}
+.cmpt th,.cmpt td{padding:8px 8px;border-bottom:1px solid var(--line);vertical-align:top}
+.cmpt tr:first-child th{font-size:13px;font-weight:700;color:var(--fg);border-bottom:1px solid var(--fg)}
+.cmpt th[scope=row]{width:150px;font-weight:500;font-size:13.5px}
+.cmpt th[scope=row] a{color:var(--fg);text-decoration:none}.cmpt th[scope=row] a:hover{color:var(--acc);text-decoration:underline}
+.cmpt .mia{background:var(--acc-soft)}
+.cmpt td{line-height:1.35;color:var(--mut)}
+.dt{display:block;width:11px;height:11px;border-radius:50%;margin-bottom:5px;border:2px solid var(--dim)}
+.c-y .dt{background:var(--good);border-color:var(--good)}
+.c-p .dt{border-color:var(--warn);background:linear-gradient(90deg,var(--warn) 50%,transparent 50%)}
+.c-o .dt{border-color:var(--bad);background:transparent}
+.lg{display:inline-flex;align-items:center;gap:5px;margin-right:10px}.lg .dt{display:inline-block;margin:0}
+.fact .fn.cmp{color:var(--acc)}
+.ftabs{display:flex;flex-wrap:wrap;gap:6px}
+.ftabs button{font:500 13.5px var(--sans);color:var(--fg);background:transparent;border:1px solid var(--line);border-radius:999px;padding:4px 12px;cursor:pointer}
+.ftabs button[aria-pressed="true"]{border-color:var(--acc);background:var(--acc-soft)}
+.ftabs button:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.ftabs .fl{font-size:13px;color:var(--dim);align-self:center;margin-right:4px}
+@media (max-width:520px){.ftabs{flex-wrap:nowrap;gap:4px}.ftabs .fl{display:none}.ftabs button{font-size:12.5px;padding:4px 10px;white-space:nowrap}
+.kc,.kc tbody{display:table!important;width:100%}.kc tr{display:table-row!important}.kc td,.kc th{display:table-cell!important;padding:8px 6px!important;font-size:13px}.kc td.n{font-size:13px;white-space:nowrap}}
+.fnote{font-size:13px;color:var(--dim);margin-top:6px}
+.kc td.n{font:500 15px var(--mono)}
+/* cohort charts */
+.chart{display:flex;flex-direction:column;gap:10px;min-width:0}
+.chart h3{font-size:16px}
+.chart .cap{font-size:13.5px;color:var(--dim)}
+.hb{display:flex;flex-direction:column;gap:6px}
+.hb .row{display:grid;grid-template-columns:150px 1fr 44px;gap:10px;align-items:center;font-size:14px}
+.hb .row .nm{color:var(--mut);min-width:0;line-height:1.25}
+.hb .row .tk{height:12px;background:var(--track);border-radius:3px;position:relative}
+.hb .row .tk i{position:absolute;inset:0 auto 0 0;border-radius:3px;background:var(--acc)}
+.hb .row.lo .tk i{background:var(--bad)}.hb .row.hi .tk i{background:var(--good)}
+.hb .row .tk u{position:absolute;top:-3px;bottom:-3px;width:2px;background:var(--fg);opacity:.6}
+.hb .row .v{font:500 13.5px var(--mono);text-align:right;font-variant-numeric:tabular-nums}
+.map{display:flex;flex-direction:column}
+.mr{display:grid;grid-template-columns:minmax(160px,230px) 1fr;gap:14px;padding:12px 0;border-bottom:1px solid var(--line)}
+.mr:first-child{border-top:1px solid var(--line)}
+.mr .co b{font-weight:500;display:block}
+.mr .co small{font-size:13px;color:var(--dim)}
+.mr .ar{display:none}
+.mr .fx{display:flex;flex-wrap:wrap;gap:6px;align-content:flex-start}
+.mr .fx a{font-size:13.5px;color:var(--fg);text-decoration:none;border:1px solid var(--line);border-radius:6px;padding:2px 8px}
+.mr .fx a b{font:500 12px var(--mono);color:var(--dim);margin-right:4px}
+.mr .fx a:hover,.mr .fx a:focus-visible{border-color:var(--acc);outline:none}
+.cmap{display:flex;flex-direction:column}
+.cr{display:grid;grid-template-columns:minmax(170px,230px) 1fr;gap:16px;padding:14px 0;border-bottom:1px solid var(--line)}
+.cr:first-child{border-top:1px solid var(--line)}
+.cr .co b{display:block;font-weight:700}.cr .co small{font-size:13px;color:var(--dim)}
+.cl{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px}
+.cl a,.cl .na{display:flex;gap:10px;align-items:baseline;color:var(--fg);text-decoration:none;font-size:14.5px;line-height:1.4}
+.cl a:hover .cx{color:var(--acc);text-decoration:underline}
+.cid{flex:none;font:500 12px var(--mono);color:var(--dim);width:30px}
+.cl .pri{flex:none;font-size:10.5px;padding:0 5px;vertical-align:0}
+.ck{flex:none;font:500 11px var(--mono);border-radius:4px;padding:1px 6px;width:72px;text-align:center;white-space:nowrap}
+.ck.t{background:var(--acc-soft);color:var(--acc)}.ck.f{background:var(--soft);color:var(--mut);border:1px solid var(--line)}
+/* priority summary */
+.cols3{display:grid;grid-template-columns:repeat(3,1fr);gap:24px}
+.pc{display:flex;flex-direction:column;gap:6px;min-width:0}
+.pc h3{font-size:16px}
+.pc .k{font-size:13px;font-weight:500}
+.pc ul{margin:4px 0 0;padding-left:18px;display:flex;flex-direction:column;gap:4px;font-size:14.5px}
+.pc ul a{color:var(--fg);text-decoration:none}.pc ul a:hover{color:var(--acc);text-decoration:underline}
+.pc ul b{font:500 12px var(--mono);color:var(--dim);margin-right:5px}
+.pri{display:inline-block;font:500 12px var(--mono);border-radius:4px;padding:1px 6px;color:#fff;vertical-align:2px}
+.pri.p0{background:var(--bad)}.pri.p1{background:var(--warn)}.pri.p2{background:var(--dim)}
+.pc .pri{align-self:flex-start}
+.prio{display:flex;flex-direction:column;gap:32px}
+.pb{display:flex;flex-direction:column;gap:10px}
+.ph,.pb summary{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 10px}
+.pt{font-size:19px;font-weight:700}
+.pd{font-size:15px;color:var(--dim)}
+.pn{font:13px var(--mono);color:var(--dim)}
+.pb summary{cursor:pointer;list-style:none}
+.pb summary::-webkit-details-marker{display:none}
+.pb summary::after{content:"Show all";margin-left:auto;font-size:14px;color:var(--acc)}
+.pb[open] summary::after{content:"Hide"}
+.pb summary:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.pt2{width:100%;border-collapse:collapse;table-layout:fixed;font-size:15px}
+.pt2 th{font-size:12.5px;font-weight:500;color:var(--dim);text-align:left;padding:0 12px 6px 0;border-bottom:1px solid var(--line)}
+.pt2 td{padding:9px 12px 9px 0;border-bottom:1px solid var(--line);vertical-align:top;line-height:1.4}
+.pt2 td:last-child a{color:var(--fg);font-weight:500;text-decoration:none}
+.pt2 td:last-child a:hover,.pt2 td:last-child a:focus-visible{color:var(--acc);text-decoration:underline;outline:none}
+.pt2 td:first-child{color:var(--mut);font-size:14.5px;padding-left:16px;position:relative}
+.pt2 td:first-child::before{content:"";position:absolute;left:2px;top:16px;width:7px;height:7px;border-radius:50%;background:var(--bad)}
+.pt2 td:last-child{padding-left:22px;position:relative}
+.pt2 td:last-child::before{content:"→";position:absolute;left:2px;top:8px;color:var(--good);font-weight:700}
+.pt2 th:first-child{color:var(--bad);padding-left:16px}
+.pt2 th:last-child{color:var(--good);padding-left:22px}
+/* journey strip */
+.jstrip{display:flex;flex-wrap:wrap;gap:6px 6px}
+.jstrip a{display:inline-flex;align-items:center;gap:8px;text-decoration:none;color:var(--fg);border:1px solid var(--line);border-radius:999px;padding:4px 10px 4px 12px;font-size:14px}
+.jstrip a:hover,.jstrip a:focus-visible{border-color:var(--acc);outline:none}
+.jstrip .sn{display:none}
+.jstrip .ct{display:inline-flex;gap:3px}
+.jstrip .ct .pri{font-size:10.5px;padding:0 4px;vertical-align:0}
+/* filter + tally */
+.tools{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px 16px;padding:12px 0;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+.filt{display:flex;flex-wrap:wrap;gap:6px;align-items:center;font-size:14px;color:var(--dim)}
+.filt button{font:500 13.5px var(--sans);color:var(--fg);background:transparent;border:1px solid var(--line);border-radius:999px;padding:3px 11px;cursor:pointer}
+.filt button[aria-pressed="true"]{border-color:var(--acc);background:var(--acc-soft)}
+.filt button:focus-visible,.btn:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.tally{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px;font-size:14px;color:var(--mut)}
+.tally b{font-family:var(--mono);font-weight:500}
+.tally .y{color:var(--good)}.tally .x{color:var(--bad)}
+.tally .st{font-size:13px;color:var(--dim);flex-basis:100%}
+.btn{font:500 13.5px var(--sans);color:var(--bg);background:var(--fg);border:0;border-radius:6px;padding:5px 12px;cursor:pointer}
+.legend{display:none}
+.howto{border-left:3px solid var(--acc);background:var(--acc-soft);border-radius:0 8px 8px 0;padding:12px 16px;display:flex;flex-direction:column;gap:6px}
+.howto ol{margin:0;padding-left:20px;display:flex;flex-direction:column;gap:4px;color:var(--mut)}
+.howto li b{color:var(--fg);font-weight:500}
+#fixes .tools{position:sticky;top:env(safe-area-inset-top,0px);z-index:4;background:var(--bg);box-shadow:0 6px 12px -10px rgba(0,0,0,.35)}
+#csv{background:var(--acc);color:#fff;font-weight:700;padding:7px 16px;font-size:14px}
+#csv:hover{filter:brightness(1.08)}
+.btn.ghost{background:transparent;color:var(--fg);border:1px solid var(--line)}
+/* stages and issues */
+.stage{display:flex;flex-direction:column;margin-top:34px;scroll-margin-top:16px}
+.stage-h{display:flex;flex-direction:column;gap:2px;padding-bottom:4px}
+.stage-h h3{font-size:21px}
+.stage-h p{color:var(--mut)}
+.feats{display:flex;flex-direction:column}
+.feat{padding:20px 0;border-bottom:1px solid var(--line);display:flex;flex-direction:column;gap:8px;scroll-margin-top:110px}
+.feat:first-child{border-top:1px solid var(--line)}
+.feat header{display:flex;align-items:center;gap:10px}
+.feat header .pri{flex:none}
+.psel{flex:none;appearance:none;-webkit-appearance:none;font:500 12.5px var(--mono);color:#fff;border:0;border-radius:4px;padding:2px 20px 2px 7px;cursor:pointer;background-repeat:no-repeat;background-position:right 5px center;background-size:8px;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 6'%3E%3Cpath d='M1 1l4 4 4-4' stroke='white' stroke-width='1.6' fill='none'/%3E%3C/svg%3E");align-self:center}
+.psel.p0{background-color:var(--bad)}.psel.p1{background-color:var(--warn)}.psel.p2{background-color:var(--dim)}
+.psel option{color:var(--fg);background:var(--bg)}
+.psel:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.feat h4{min-width:0}
+.fm{font-size:13.5px;color:var(--dim)}
+.fm .tt{color:var(--acc);font-weight:500}
+.fm .cf{color:var(--warn)}.fm .pc{color:var(--bad)}.fm .ok{color:var(--good)}
+.feat .ln{color:var(--mut)}
+.feat .ln b{color:var(--fg);font-weight:500}
+.feat .ln.rec{color:var(--fg);background:var(--acc-soft);border-left:3px solid var(--acc);border-radius:0 6px 6px 0;padding:9px 14px}
+.feat .ln.rec b{color:var(--acc)}
+.dec{display:flex;flex-wrap:wrap;align-items:center;gap:6px 16px;margin-top:4px}
+.dec label{display:inline-flex;align-items:center;gap:6px;font-size:15px;cursor:pointer;user-select:none}
+.dec input[type=checkbox]{width:17px;height:17px;accent-color:var(--acc);cursor:pointer}
+.dec .why{flex:1 1 220px;min-width:0;background:var(--bg);border:1px solid var(--line);border-radius:6px;color:var(--fg);font:15px var(--sans);padding:6px 10px}
+.dec .why:focus{outline:2px solid var(--acc);outline-offset:1px}
+.saved{font-size:12.5px;color:var(--dim);min-width:40px}
+.feat.y .dec label:first-child{color:var(--good)}.feat.x .dec label:nth-child(2){color:var(--bad)}
+.mt td:first-child{font-weight:500}
+.mt td:nth-child(2){color:var(--mut)}
+.mt td.n{font-size:16px;color:var(--fg);white-space:nowrap}
+.mt td.tdv{width:170px;text-align:left}
+.mt .pv{display:flex;align-items:baseline;justify-content:space-between;gap:8px;font:500 17px var(--mono);color:var(--fg)}
+.mt .pv em{font:500 11px var(--sans);font-style:normal;white-space:nowrap}.mt .pv em.up{color:var(--good)}.mt .pv em.dn{color:var(--bad)}
+.mt .bt{display:block;height:6px;background:var(--track);border-radius:3px;margin:5px 0 4px;position:relative;overflow:hidden}
+.mt .bt i{position:absolute;inset:0 auto 0 0;background:var(--acc);border-radius:3px}.mt .bt i.r{background:var(--bad)}
+.mt td.n small{display:block;font:12px var(--sans);color:var(--dim);white-space:normal}
+#comp .pt2 td:first-child{padding-left:0}#comp .pt2 td:first-child::before,#comp .pt2 td:last-child::before{content:none}#comp .pt2 th{padding-left:0;color:var(--dim)}#comp .pt2 td:last-child{padding-left:0;color:var(--mut)}#comp .pt2 td:first-child a{color:var(--fg);font-weight:500;text-decoration:none}
+/* lists, stepper */
+ul.plain{margin:0;padding-left:20px;display:flex;flex-direction:column;gap:6px;color:var(--mut)}
+ul.plain b{color:var(--fg);font-weight:500}
+.stepper{list-style:none;margin:0;padding:0;display:flex;flex-direction:column}
+.stepper li{display:grid;grid-template-columns:30px 1fr;gap:14px;position:relative;padding-bottom:16px}
+.stepper li:not(:last-child)::before{content:"";position:absolute;left:14px;top:30px;bottom:0;border-left:2px solid var(--line)}
+.stepper .dot{width:30px;height:30px;border-radius:50%;border:2px solid var(--acc);display:flex;align-items:center;justify-content:center;font:500 13px var(--mono);color:var(--acc);background:var(--bg)}
+.stepper .who{font-size:13px;color:var(--dim)}
+.stepper p{color:var(--mut)}
+.stepper b{font-weight:500;display:block}
+footer{margin-top:64px;padding-top:14px;border-top:1px solid var(--line)}
+@media (max-width:900px){.shell{grid-template-columns:minmax(0,1fr);gap:0;padding-left:0;padding-right:0}.wrap{padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-top:24px}.sidebar{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;background:var(--bg);border-bottom:1px solid var(--line);padding:10px 0 0;gap:6px;max-height:none;overflow:visible}.brand{display:none}.snav{overflow-x:auto;scrollbar-width:none}.snav ol{flex-direction:row;border-left:0;padding:0 max(16px,env(safe-area-inset-left,0px));gap:4px;width:max-content}.snav a{border-left:0;border-bottom:2px solid transparent;margin:0;padding:6px 10px 9px;white-space:nowrap;font-size:14px}.snav a[aria-current="page"]{border-bottom-color:var(--acc);background:transparent}body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:10;background:var(--bg)}.feat,.stage{scroll-margin-top:150px}#fixes .tools{top:calc(env(safe-area-inset-top,0px) + 46px);padding:8px 0;gap:6px}#fixes .tools .st{display:none}}
+@media (max-width:700px){.mt,.mt tbody,.mt tr,.mt td{display:block;width:auto}.mt tr:first-child{display:none}.mt tr{padding:10px 0;border-bottom:1px solid var(--line)}.mt td{border:0;padding:2px 0}.mt td.tdv{width:auto;max-width:260px;margin-top:6px}.pager{grid-template-columns:1fr}.facts{grid-template-columns:1fr}.ptab th:first-child,.ptab td.pr{display:none}.fun,.grid2,.cols3{grid-template-columns:1fr;gap:18px}.toc ol{grid-auto-flow:row;grid-template-rows:none}.fs,.drop{grid-template-columns:1fr 70px}.fs .lb{grid-column:1/-1}.fs .tr{grid-column:1}.drop span{grid-column:1}.hb .row{grid-template-columns:110px 1fr 42px}.mr{grid-template-columns:1fr;gap:6px}.cr{grid-template-columns:1fr;gap:8px}}
+@media (prefers-reduced-motion:reduce){*{scroll-behavior:auto!important}}
+</style>
+</head>
+<body>
+
+<div class="shell"><aside class="sidebar"><div class="brand"><span>Troopod for Mia</span><b>Checkout Revamp</b></div><nav class="snav" aria-label="Sections"><ol><li><a href="#why" data-sec="why"><span class="sn">1</span>Why this journey</a></li><li><a href="#where" data-sec="where"><span class="sn">2</span>Where shoppers leave</a></li><li><a href="#who" data-sec="who"><span class="sn">3</span>Cohort analysis</a></li><li><a href="#comp" data-sec="comp"><span class="sn">4</span>Competitor analysis</a></li><li><a href="#priority" data-sec="priority"><span class="sn">5</span>Priority at a glance</a></li><li><a href="#fixes" data-sec="fixes"><span class="sn">6</span>Issues and recommendations</a></li><li><a href="#agreed" data-sec="agreed"><span class="sn">7</span>Already discussed with Mia</a></li><li><a href="#measure" data-sec="measure"><span class="sn">8</span>Rollout and measurement</a></li><li><a href="#need" data-sec="need"><span class="sn">9</span>What we need from Mia</a></li><li><a href="#next" data-sec="next"><span class="sn">10</span>Conclusion and next steps</a></li></ol></nav></aside><main class="wrap">
+
+
+<section class="part" id="why">
+<header class="dochead">
+ <div class="eyebrow">Troopod for Mia by Tanishq</div>
+ <h1>Mia Checkout Revamp</h1>
+ <p class="lede">Where shoppers drop between the bag and a paid order, the problems behind it, and what Troopod recommends, ranked P0 to P2. Mark each item Yes or No with a one-line reason so we agree on what goes into the revamp before any prototype. Your choices save on this page.</p>
+ <div class="meta"><span>Prepared by Troopod</span><span>16 November 2026</span><span>Source: GA4, site walkthrough, competitor review</span></div>
+</header>
+ <h2><span class="n">1.</span>Why this journey</h2>
+ <div class="goal"><p><b>Goal.</b> Agree on the problems and their priority before we prototype, so every fix we design can be built within Mia’s current tech stack.</p></div>
+ <div class="fun">
+  <div class="fc"><span class="t">Add to cart</span><span class="v">1.41% <small>vs 2%</small></span><div class="bar"><i style="width:56%"></i><u style="left:80%"></u></div><span class="d">29% below benchmark.</span></div>
+  <div class="fc hot"><span class="t">Bag → checkout start</span><span class="v">16.5% <small>vs 40%</small></span><div class="bar r"><i style="width:33%"></i><u style="left:80%"></u></div><span class="d">59% below benchmark. The biggest gap in the funnel.</span></div>
+  <div class="fc"><span class="t">Checkout start → paid</span><span class="v">25.4% <small>vs 14%</small></span><div class="bar g"><i style="width:80%"></i><u style="left:44%"></u></div><span class="d">Already above benchmark.</span></div>
+ </div>
+ <p class="callout"><b>Business impact.</b> Each 1-point rise in the bag-to-checkout shopper rate is worth about ₹71 L a year.</p>
+ <p class="callout">Shoppers who start checkout mostly finish it. The loss happens before that, between opening the bag and starting checkout, and 93 in 100 sessions are on phones. So this work is about the bag and the step into checkout, designed phone-first.</p>
+ <p class="note">Sessions with each event, all devices, 18 Sep–15 Oct 2026, the latest window where all three steps can be read (Mia’s desktop checkout-start event is under review since then). The tick on each bar is the benchmark (TrooCRO jewellery ₹5,000+: add to cart 2%, cart to checkout 40%, checkout to purchase 14%).</p>
+</section>
+
+<section class="part" id="where">
+ <h2><span class="n">2.</span>Where shoppers leave</h2>
+ <p class="sub">Phone shoppers at each step, as a share of everyone who opened the bag. Red marks the biggest losses.</p>
+ <div class="ftabs" role="group" aria-label="Bag value"><span class="fl">Bag value</span><button type="button" data-k="all" aria-pressed="true">All shoppers</button><button type="button" data-k="u25" aria-pressed="false">Below ₹25K</button><button type="button" data-k="k25" aria-pressed="false">₹25K and above</button></div>
+ <div class="flow" data-k="all" role="img" aria-label="Phone checkout steps, all shoppers">
+  <div class="fs"><div class="lb"><small>Bag</small>Opened the bag</div><div class="tr"><i style="width:100%"></i></div><div class="vv">100%<small>33,910</small></div></div>
+  <div class="sidehd">Signed-out shoppers only</div>
+  <div class="fs side"><div class="lb">Saw the login pop-up</div><div class="tr"><i style="width:27.6%"></i></div><div class="vv">27.6%<small>9,363</small></div></div>
+  <div class="fs side"><div class="lb">Verified the OTP</div><div class="tr"><i style="width:19.5%"></i></div><div class="vv">19.5%<small>6,613</small></div></div>
+  <div class="drop big"><span>78 in 100 never start checkout</span></div>
+  <div class="fs"><div class="lb"><small>Checkout</small>Started checkout</div><div class="tr"><i style="width:22.3%"></i></div><div class="vv">22.3%<small>7,557</small></div></div>
+  <div class="drop big"><span>54 in 100 starters don’t confirm an address</span></div>
+  <div class="fs"><div class="lb">Confirmed address</div><div class="tr"><i style="width:10.2%"></i></div><div class="vv">10.2%<small>3,466</small></div></div>
+  <div class="drop"><span>19 in 100 stop before payment</span></div>
+  <div class="fs"><div class="lb"><small>Payment</small>Reached the payment page</div><div class="tr"><i style="width:8.3%"></i></div><div class="vv">8.3%<small>2,821</small></div></div>
+  <div class="drop big"><span>55 in 100 leave the payment page</span></div>
+  <div class="fs end"><div class="lb"><small>Done</small>Paid</div><div class="tr"><i style="width:3.7%"></i></div><div class="vv">3.7%<small>1,259</small></div></div>
+ <p class="fnote">29 in 100 shoppers who see the login pop-up don’t verify the OTP.</p></div><div class="flow" data-k="k25" role="img" aria-label="Phone checkout steps, ₹25K+ bags" hidden><div class="fs"><div class="lb"><small>Bag</small>Opened the bag</div><div class="tr"><i style="width:100.0%"></i></div><div class="vv">100%<small>5,692</small></div></div><div class="sidehd">Signed-out shoppers only</div><div class="fs side"><div class="lb">Saw the login pop-up</div><div class="tr"><i style="width:36.7%"></i></div><div class="vv">36.7%<small>2,088</small></div></div><div class="fs side"><div class="lb">Verified the OTP</div><div class="tr"><i style="width:18.5%"></i></div><div class="vv">18.5%<small>1,052</small></div></div><div class="drop big"><span>86 in 100 never start checkout</span></div><div class="fs"><div class="lb"><small>Checkout</small>Started checkout</div><div class="tr"><i style="width:14.4%"></i></div><div class="vv">14.4%<small>821</small></div></div><div class="drop big"><span>37 in 100 starters don’t confirm an address</span></div><div class="fs"><div class="lb">Confirmed address</div><div class="tr"><i style="width:9.2%"></i></div><div class="vv">9.2%<small>521</small></div></div><div class="drop"><span>19 in 100 stop before payment</span></div><div class="fs"><div class="lb"><small>Payment</small>Reached the payment page</div><div class="tr"><i style="width:7.4%"></i></div><div class="vv">7.4%<small>424</small></div></div><div class="drop big"><span>62 in 100 leave the payment page</span></div><div class="fs end"><div class="lb"><small>Done</small>Paid</div><div class="tr"><i style="width:2.8%"></i></div><div class="vv">2.8%<small>162</small></div></div><p class="fnote">50 in 100 shoppers who see the login pop-up don’t verify the OTP.</p></div><div class="flow" data-k="u25" role="img" aria-label="Phone checkout steps, Under ₹25K bags" hidden><div class="fs"><div class="lb"><small>Bag</small>Opened the bag</div><div class="tr"><i style="width:100.0%"></i></div><div class="vv">100%<small>29,378</small></div></div><div class="sidehd">Signed-out shoppers only</div><div class="fs side"><div class="lb">Saw the login pop-up</div><div class="tr"><i style="width:36.7%"></i></div><div class="vv">36.7%<small>10,782</small></div></div><div class="fs side"><div class="lb">Verified the OTP</div><div class="tr"><i style="width:22.0%"></i></div><div class="vv">22%<small>6,464</small></div></div><div class="drop big"><span>84 in 100 never start checkout</span></div><div class="fs"><div class="lb"><small>Checkout</small>Started checkout</div><div class="tr"><i style="width:16.0%"></i></div><div class="vv">16%<small>4,694</small></div></div><div class="drop big"><span>42 in 100 starters don’t confirm an address</span></div><div class="fs"><div class="lb">Confirmed address</div><div class="tr"><i style="width:9.3%"></i></div><div class="vv">9.3%<small>2,732</small></div></div><div class="drop"><span>19 in 100 stop before payment</span></div><div class="fs"><div class="lb"><small>Payment</small>Reached the payment page</div><div class="tr"><i style="width:7.6%"></i></div><div class="vv">7.6%<small>2,223</small></div></div><div class="drop big"><span>49 in 100 leave the payment page</span></div><div class="fs end"><div class="lb"><small>Done</small>Paid</div><div class="tr"><i style="width:3.8%"></i></div><div class="vv">3.8%<small>1,130</small></div></div><p class="fnote">40 in 100 shoppers who see the login pop-up don’t verify the OTP.</p></div>
+ <div class="grid2">
+  <div class="fc hot"><span class="t">Phone bag users who pay</span><span class="v" id="kv1">3.71%</span><span class="d">Fewer than 4 in 100 shoppers who open the bag on a phone end up paying.</span></div>
+  <div class="fc hot"><span class="t">Shoppers on the payment page who pay</span><span class="v" id="kv2">44.6%</span><span class="d">More than half of shoppers who reach payment still leave. That page shows only the amount and the methods.</span></div>
+ </div>
+ <p class="note">Phone users at each step, 17 Oct–13 Nov 2026. Not a strict funnel: shoppers already signed in skip the login steps, so more start checkout than verify the OTP. Our walkthrough used a 390 px wide desktop browser window, not a real phone.</p>
+ <h3 class="fh">₹25K+ bags leave more at OTP and at payment</h3>
+ <div class="tw"><table class="mt kc">
+  <tr><th>Phone shoppers</th><th class="n">₹25K and above</th><th class="n">Below ₹25K</th></tr>
+  <tr><td>Bag users who pay</td><td class="n lo">2.8%</td><td class="n">3.8%</td></tr>
+  <tr><td>Don’t verify the OTP after the login pop-up</td><td class="n lo">50 in 100</td><td class="n">40 in 100</td></tr>
+  <tr><td>Leave the payment page without paying</td><td class="n lo">62 in 100</td><td class="n">49 in 100</td></tr>
+  <tr><td>Payments that fail, per 100 on the payment page</td><td class="n">10.8</td><td class="n">15.7</td></tr>
+ </table></div>
+ <p class="callout">Up to the payment page, high-value shoppers behave much like everyone else. They fall behind at the OTP step and at the payment page, which is where guest checkout, the UPI limit, the order summary and payment security (all P0) are aimed.</p>
+ <p class="note">₹25K+ funnels: phone, 17 Oct–13 Nov 2026, bag value from the shopper’s bag view. Each step links shoppers from their bag view to the later step. “Paid” counts any later purchase by that shopper, so it is generous: purchases tagged ₹25K+ on phone are 66 users against 209 in the funnel. The login pop-up also fires outside the bag, so that step is an upper bound.</p>
+ <h3 class="fh">Facts behind the leaks</h3>
+ <div class="facts"><a class="fact " href="#f-F14"><span class="fn">9,294</span><b>MIA500 refused</b><span class="fd">Against 6,091 accepted. The code is shown on every product page, and most rejections are signed-in shoppers who have likely used it already.</span></a><a class="fact " href="#f-F17"><span class="fn">₹11,287</span><b>“Saved” by MIA500, shown as Discount ₹0</b><span class="fd">On a ₹1 lakh bag, ₹10,787 of that credit was the making-charge offer.</span></a><a class="fact " href="#f-F24"><span class="fn">2 methods</span><b>On a ₹1,82,280 payment</b><span class="fd">Cards and net banking only: no UPI, EMI or wallet, and no item or delivery date on the page.</span></a><a class="fact " href="#f-F10"><span class="fn">193</span><b>Told “out of stock” after choosing an address</b><span class="fd">6 in 100 checkout starts. 15 in 100 product views are of out-of-stock pieces.</span></a></div>
+ <p class="note">Tap a fact to open the issue it leads to.</p>
+</section>
+
+<section class="part" id="who">
+ <h2><span class="n">3.</span>Cohort analysis</h2>
+ <p class="sub">The same bag works very differently depending on its value and what is in it.</p>
+ <div class="chart"><h3>By bag value</h3><span class="cap">% of phone bag users who pay</span><div class="hb"><div class="row hi"><span class="nm" title="Under ₹10K">Under ₹10K</span><span class="tk"><i style="width:89.6%"></i></span><span class="v">4.03%</span></div><div class="row "><span class="nm" title="₹10–25K">₹10–25K</span><span class="tk"><i style="width:64.9%"></i></span><span class="v">2.92%</span></div><div class="row lo"><span class="nm" title="₹25–50K">₹25–50K</span><span class="tk"><i style="width:34.4%"></i></span><span class="v">1.55%</span></div><div class="row lo"><span class="nm" title="₹50K and above">₹50K and above</span><span class="tk"><i style="width:12.2%"></i></span><span class="v">0.55%</span></div></div><span class="cap">₹50K+ bags average ₹1,07,275 at checkout and convert at about a seventh of the rate of bags under ₹10K.</span></div>
+ <div class="grid2">
+  <div class="chart"><h3>By product type</h3><span class="cap">% of items added to bag that are bought, phone. The tick marks the average, 3.30%</span><div class="hb"><div class="row hi"><span class="nm" title="Silver">Silver</span><span class="tk"><i style="width:90.8%"></i><u style="left:50.8%"></u></span><span class="v">5.90%</span></div><div class="row hi"><span class="nm" title="Coins">Coins</span><span class="tk"><i style="width:75.2%"></i><u style="left:50.8%"></u></span><span class="v">4.89%</span></div><div class="row "><span class="nm" title="Rings">Rings</span><span class="tk"><i style="width:56.0%"></i><u style="left:50.8%"></u></span><span class="v">3.64%</span></div><div class="row "><span class="nm" title="Bracelets and bangles">Bracelets and bangles</span><span class="tk"><i style="width:55.2%"></i><u style="left:50.8%"></u></span><span class="v">3.59%</span></div><div class="row "><span class="nm" title="Gemstone">Gemstone</span><span class="tk"><i style="width:36.9%"></i><u style="left:50.8%"></u></span><span class="v">2.40%</span></div><div class="row "><span class="nm" title="Earrings">Earrings</span><span class="tk"><i style="width:32.0%"></i><u style="left:50.8%"></u></span><span class="v">2.08%</span></div><div class="row "><span class="nm" title="Necklaces and pendants">Necklaces and pendants</span><span class="tk"><i style="width:31.5%"></i><u style="left:50.8%"></u></span><span class="v">2.05%</span></div><div class="row lo"><span class="nm" title="Plain gold">Plain gold</span><span class="tk"><i style="width:21.5%"></i><u style="left:50.8%"></u></span><span class="v">1.40%</span></div><div class="row lo"><span class="nm" title="Diamond">Diamond</span><span class="tk"><i style="width:14.9%"></i><u style="left:50.8%"></u></span><span class="v">0.97%</span></div></div></div>
+  <div class="chart"><h3>By collection</h3><span class="cap">% of items added to bag that are bought, phone and desktop</span><div class="hb"><div class="row hi"><span class="nm" title="Mia Coins">Mia Coins</span><span class="tk"><i style="width:91.8%"></i></span><span class="v">7.8%</span></div><div class="row hi"><span class="nm" title="Romani">Romani</span><span class="tk"><i style="width:54.1%"></i></span><span class="v">4.6%</span></div><div class="row "><span class="nm" title="Classic">Classic</span><span class="tk"><i style="width:23.5%"></i></span><span class="v">2.0%</span></div><div class="row "><span class="nm" title="Manifest">Manifest</span><span class="tk"><i style="width:15.3%"></i></span><span class="v">1.3%</span></div><div class="row "><span class="nm" title="Aspire">Aspire</span><span class="tk"><i style="width:14.1%"></i></span><span class="v">1.2%</span></div><div class="row lo"><span class="nm" title="Lightscapes">Lightscapes</span><span class="tk"><i style="width:11.1%"></i></span><span class="v">0.94%</span></div><div class="row lo"><span class="nm" title="Best sellers">Best sellers</span><span class="tk"><i style="width:9.5%"></i></span><span class="v">0.81%</span></div><div class="row lo"><span class="nm" title="Aurum">Aurum</span><span class="tk"><i style="width:6.1%"></i></span><span class="v">0.52%</span></div><div class="row lo"><span class="nm" title="Sunkissed by Mia">Sunkissed by Mia</span><span class="tk"><i style="width:5.5%"></i></span><span class="v">0.47%</span></div></div></div>
+ </div>
+ <p class="callout">High-value bags, diamond and gold are where the bag loses most. These shoppers need more reassurance and clearer payment options before they commit.</p>
+ <h3 style="margin-top:6px">What each cohort needs</h3>
+ <p class="sub">Specific changes and experiments for each group of shoppers. Each line shows the issue number and priority from section 6, and whether it goes live directly (Rollout) or is tested first (A/B test). Tap one to open it.</p>
+ <div class="cmap"><div class="cr"><div class="co"><b>₹50K and above bags</b><small>0.55% pay; ₹1,07,275 average bag at checkout</small></div><ul class="cl"><li><a href="#f-F33"><span class="cid">F33</span><span class="pri p0">P0</span><span class="ck t">A/B test</span><span class="cx">Cart recovery on WhatsApp, SMS and email within an hour of leaving</span></a></li><li><a href="#f-F43"><span class="cid">F43</span><span class="pri p0">P0</span><span class="ck t">A/B test</span><span class="cx">CRM call for carts that are left</span></a></li><li><a href="#f-F42"><span class="cid">F42</span><span class="pri p0">P0</span><span class="ck t">A/B test</span><span class="cx">“Book a store visit” button in the bag</span></a></li><li><a href="#f-F44"><span class="cid">F44</span><span class="pri p0">P0</span><span class="ck t">A/B test</span><span class="cx">Video call with a store expert, if Mia can staff it</span></a></li><li><a href="#f-F24"><span class="cid">F24</span><span class="pri p0">P0</span><span class="ck f">Rollout</span><span class="cx">Show the UPI limit and other payment options up front</span></a></li><li><a href="#f-F23"><span class="cid">F23</span><span class="pri p0">P0</span><span class="ck f">Rollout</span><span class="cx">Item, delivery date and total on the payment page</span></a></li></ul></div><div class="cr"><div class="co"><b>₹25–50K bags</b><small>1.55% pay; ₹34,713 average bag at checkout</small></div><ul class="cl"><li><a href="#f-F19"><span class="cid">F19</span><span class="pri p1">P1</span><span class="ck t">A/B test</span><span class="cx">Card offers for high-value bags (HDFC, ICICI)</span></a></li><li><a href="#f-F24"><span class="cid">F24</span><span class="pri p0">P0</span><span class="ck f">Rollout</span><span class="cx">Show the UPI limit and other payment options up front</span></a></li><li><a href="#f-F33"><span class="cid">F33</span><span class="pri p0">P0</span><span class="ck t">A/B test</span><span class="cx">Cart recovery on WhatsApp, SMS and email</span></a></li><li><a href="#f-F42"><span class="cid">F42</span><span class="pri p0">P0</span><span class="ck t">A/B test</span><span class="cx">“Book a store visit” button in the bag</span></a></li><li><a href="#f-F43"><span class="cid">F43</span><span class="pri p0">P0</span><span class="ck t">A/B test</span><span class="cx">CRM call for carts that are left</span></a></li></ul></div><div class="cr"><div class="co"><b>Diamond, Lightscapes, Aurum</b><small>under 1% of items added are bought</small></div><ul class="cl"><li><a href="#f-F45"><span class="cid">F45</span><span class="pri p1">P1</span><span class="ck t">A/B test</span><span class="cx">Show the diamond details (carat, clarity) on the bag line</span></a></li><li><a href="#f-F42"><span class="cid">F42</span><span class="pri p0">P0</span><span class="ck t">A/B test</span><span class="cx">“Book a store visit” to see the piece before buying</span></a></li><li><a href="#f-F03"><span class="cid">F03</span><span class="pri p0">P0</span><span class="ck t">A/B test</span><span class="cx">Related pieces from the same collection in the bag</span></a></li><li><a href="#f-F32"><span class="cid">F32</span><span class="pri p0">P0</span><span class="ck t">A/B test</span><span class="cx">Price-drop alert for shoppers waiting on price</span></a></li></ul></div><div class="cr"><div class="co"><b>Plain gold, earrings, necklaces</b><small>1.4–2.1% of items added are bought</small></div><ul class="cl"><li><a href="#f-F14"><span class="cid">F14</span><span class="pri p0">P0</span><span class="ck f">Rollout</span><span class="cx">Show all codes with clear T&C; most failures come from gold coins</span></a></li><li><a href="#f-F17"><span class="cid">F17</span><span class="pri p0">P0</span><span class="ck f">Rollout</span><span class="cx">Each code and its saving in the price breakup</span></a></li><li><a href="#f-F03"><span class="cid">F03</span><span class="pri p0">P0</span><span class="ck t">A/B test</span><span class="cx">Matching chains for a pendant, necklace for earrings</span></a></li><li><a href="#f-F20"><span class="cid">F20</span><span class="pri p0">P0</span><span class="ck f">Rollout</span><span class="cx">Delivery date before the pincode</span></a></li></ul></div><div class="cr"><div class="co"><b>Under ₹10K and gift buyers</b><small>4.03% pay; login comes first</small></div><ul class="cl"><li><a href="#f-F13"><span class="cid">F13</span><span class="pri p0">P0</span><span class="ck f">Rollout</span><span class="cx">Guest checkout</span></a></li><li><a href="#f-F11"><span class="cid">F11</span><span class="pri p0">P0</span><span class="ck f">Rollout</span><span class="cx">Gift message and gift wrap in the bag</span></a></li><li><a href="#f-F20"><span class="cid">F20</span><span class="pri p0">P0</span><span class="ck f">Rollout</span><span class="cx">Delivery date before the pincode, to plan the gift</span></a></li></ul></div><div class="cr"><div class="co"><b>Silver and Romani</b><small>already convert well</small></div><ul class="cl"><li><a href="#f-F03"><span class="cid">F03</span><span class="pri p0">P0</span><span class="ck t">A/B test</span><span class="cx">Suggest a silver or Romani piece as an add-on in bigger bags</span></a></li></ul></div></div>
+ <p class="note">17 Oct–13 Nov 2026. Product type and collection count items, not users.</p>
+</section>
+
+<section class="part" id="comp">
+ <h2><span class="n">4.</span>Competitor analysis</h2>
+ <p class="sub">What other jewellery sites put in the bag and checkout, next to Mia. Tap a row or a figure to open the matching issue.</p>
+ <h3 class="fh">Six jewellery brands, side by side</h3>
+ <div class="tw"><table class="cmpt"><tr><th>What the bag offers</th><th class="mia">Mia</th><th class="">Tanishq</th><th class="">CaratLane</th><th class="">BlueStone</th><th class="">GIVA</th><th class="">Candere</th><th class="">Melorra</th></tr><tr><th scope="row"><a href="#f-F13">Guest checkout</a></th><td class="c-o mia"><span class="dt"></span><span class="tx">“Login to Proceed”, OTP</span></td><td class="c-y"><span class="dt"></span><span class="tx">“Guest Checkout” with mobile number</span></td><td class="c-o"><span class="dt"></span><span class="tx">Mobile OTP only</span></td><td class="c-y"><span class="dt"></span><span class="tx">Express checkout, OTP optional</span></td><td class="c-y"><span class="dt"></span><span class="tx">Straight to address</span></td><td class="c-o"><span class="dt"></span><span class="tx">Login with email, mobile or Google</span></td><td class="c-o"><span class="dt"></span><span class="tx">Mobile login only</span></td></tr><tr><th scope="row"><a href="#f-F20">Delivery date in the bag</a></th><td class="c-p mia"><span class="dt"></span><span class="tx">Only after pincode entry</span></td><td class="c-o"><span class="dt"></span><span class="tx">“Delivery Available”, no date</span></td><td class="c-y"><span class="dt"></span><span class="tx">“Delivery by Tomorrow 4PM–9PM”</span></td><td class="c-o"><span class="dt"></span><span class="tx">Product page only</span></td><td class="c-y"><span class="dt"></span><span class="tx">“Free Delivery by 19th October”</span></td><td class="c-y"><span class="dt"></span><span class="tx">“Delivery by 23rd Oct”</span></td><td class="c-p"><span class="dt"></span><span class="tx">Date contradicts product page</span></td></tr><tr><th scope="row">Trust badges by the button</th><td class="c-p mia"><span class="dt"></span><span class="tx">BIS, Tata, Warranty rotate one at a time</span></td><td class="c-y"><span class="dt"></span><span class="tx">Purity, Secure Delivery, Secure Payments by TATA</span></td><td class="c-y"><span class="dt"></span><span class="tx">15 Day Money Back, Warranty, Certified</span></td><td class="c-y"><span class="dt"></span><span class="tx">30-Day Returnable, Lifetime Exchange</span></td><td class="c-y"><span class="dt"></span><span class="tx">BIS Hallmark, Certified Lab Diamonds</span></td><td class="c-y"><span class="dt"></span><span class="tx">Returns, Kalyan trust tiles, ratings</span></td><td class="c-o"><span class="dt"></span><span class="tx">None</span></td></tr><tr><th scope="row"><a href="#f-F25">Payment logos on the bag</a></th><td class="c-o mia"><span class="dt"></span><span class="tx">None</span></td><td class="c-o"><span class="dt"></span><span class="tx">None</span></td><td class="c-o"><span class="dt"></span><span class="tx">None</span></td><td class="c-y"><span class="dt"></span><span class="tx">UPI, Visa, Mastercard, AmEx, RuPay</span></td><td class="c-p"><span class="dt"></span><span class="tx">Methods listed in text</span></td><td class="c-y"><span class="dt"></span><span class="tx">“We Accept” card logos</span></td><td class="c-o"><span class="dt"></span><span class="tx">None</span></td></tr><tr><th scope="row"><a href="#f-F14">Coupons</a></th><td class="c-p mia"><span class="dt"></span><span class="tx">Listed, no reason when refused</span></td><td class="c-p"><span class="dt"></span><span class="tx">Listed, not applied</span></td><td class="c-p"><span class="dt"></span><span class="tx">“Apply Coupon” row</span></td><td class="c-p"><span class="dt"></span><span class="tx">Listed, not applied</span></td><td class="c-y"><span class="dt"></span><span class="tx">Each code says why it doesn’t apply</span></td><td class="c-y"><span class="dt"></span><span class="tx">Best code auto-applied and named</span></td><td class="c-o"><span class="dt"></span><span class="tx">Not visible</span></td></tr><tr><th scope="row"><a href="#f-F11">Gift message or wrap</a></th><td class="c-o mia"><span class="dt"></span><span class="tx">None</span></td><td class="c-y"><span class="dt"></span><span class="tx">“Add A Gift Message”</span></td><td class="c-y"><span class="dt"></span><span class="tx">Free gift wrap and note</span></td><td class="c-y"><span class="dt"></span><span class="tx">Gift Message row</span></td><td class="c-p"><span class="dt"></span><span class="tx">Gift box cross-sell</span></td><td class="c-o"><span class="dt"></span><span class="tx">None</span></td><td class="c-y"><span class="dt"></span><span class="tx">Gift wrap toggle</span></td></tr><tr><th scope="row">Store pickup in the bag</th><td class="c-o mia"><span class="dt"></span><span class="tx">None</span></td><td class="c-o"><span class="dt"></span><span class="tx">None</span></td><td class="c-y"><span class="dt"></span><span class="tx">“Pickup today from 5 stores nearby”</span></td><td class="c-o"><span class="dt"></span><span class="tx">None</span></td><td class="c-o"><span class="dt"></span><span class="tx">None</span></td><td class="c-o"><span class="dt"></span><span class="tx">None</span></td><td class="c-o"><span class="dt"></span><span class="tx">None</span></td></tr></table></div>
+ <p class="note"><span class="lg c-y"><span class="dt"></span>has it</span> <span class="lg c-p"><span class="dt"></span>partly</span> <span class="lg c-o"><span class="dt"></span>doesn’t</span> · Captured on a mobile browser, signed out, one diamond or gold piece of ₹18K–₹32K in the bag, pincode 560001, 16 Oct 2026.</p>
+ <h3 class="fh">Across 15 jewellery and e-commerce sites</h3>
+ <div class="facts"><a class="fact" href="#f-F04"><span class="fn cmp">11 of 11</span><b>show the item and price on the first bag screen</b><span class="fd">Mia: item is below the first fold of the bag</span></a><a class="fact" href="#f-F20"><span class="fn cmp">9 of 11</span><b>show a delivery date or pincode check in the bag</b><span class="fd">Mia: only after typing the pincode again</span></a><div class="fact"><span class="fn cmp">8 of 9</span><b>show a trust line next to the checkout button</b><span class="fd">Mia: badges rotate one at a time under the totals</span></div><a class="fact" href="#f-F17"><span class="fn cmp">5 of 7</span><b>name each saving with its own amount</b><span class="fd">Mia: one total, a code saving shown as Discount ₹0</span></a><a class="fact" href="#f-F26"><span class="fn cmp">3 of 7</span><b>offer an express checkout</b><span class="fd">Mia: none</span></a><a class="fact" href="#f-F13"><span class="fn cmp">2 of 9</span><b>let a shopper reach address or payment without an account</b><span class="fd">Mia: login first</span></a></div>
+ <p class="callout">Three of six brands let a shopper reach the address without an account, and one of them is Tanishq. Five of six show trust badges by the button. Only CaratLane puts store pickup in the bag, a gap Mia’s 200-plus stores could fill.</p>
+ <p class="note">15-site comparison checked 14 Nov 2026 on a 390 px window. Counts are out of the sites where that step could be reached.</p>
+ <h3 class="fh">More features, and who does them</h3>
+ <div class="tw"><table class="pt2"><tr><th>Feature</th><th>Who does it</th></tr><tr><td><a href="#f-F21">Preselect the saved address</a></td><td>Razorpay Magic Checkout and Shopflo (checkouts used by many Indian D2C brands) select the last-used address</td></tr><tr><td><a href="#f-F24">UPI limit explained</a></td><td>No site found greying out UPI with a reason. Tanishq states payment limits by order value in its FAQ; Cashfree recommends it</td></tr><tr><td><a href="#f-F27">Retry screen after a failed payment</a></td><td>Juspay Retry (failure reason plus other methods); Razorpay checkout retry</td></tr><tr><td><a href="#f-F03">Related pieces in the bag</a></td><td>CaratLane (“Complete Your Look”), Myntra, Nykaa</td></tr><tr><td><a href="#f-F22">Delivery date in the order summary</a></td><td>CaratLane (in the order summary), Candere (on each cart item)</td></tr><tr><td><a href="#f-F19">Card offers</a></td><td>CaratLane (SBI, up to ₹4,000 off above ₹50,000), GIVA (HDFC, ICICI), Myntra</td></tr><tr><td><a href="#f-F33">Cart reminder</a></td><td>GIVA (WhatsApp after about 30 minutes, then email), Tanishq (cart-abandonment campaigns)</td></tr><tr><td><a href="#f-F02">“Added to bag” pop-up</a></td><td>GIVA (“Item added to your cart” with View cart), PN Gadgil (mini-cart)</td></tr></table></div>
+ <p class="note">Found in each site’s public pages and code, bank and payment-provider pages, and vendor case studies, Nov 2026. Not checked in a signed-in cart.</p>
+</section>
+
+<section class="part" id="priority">
+ <h2><span class="n">5.</span>Priority at a glance</h2>
+ <p class="sub">All 26 changes, by priority. Tap a change for the detail.</p>
+ <div class="prio"><div class="pb" data-p="P0"><div class="ph"><span class="pri p0">P0</span><span class="pt">Fix first</span><span class="pd">Where most shoppers drop.</span></div><table class="pt2"><colgroup><col style="width:50%"><col></colgroup><tr><th>Problem today</th><th>What we change</th></tr><tr><td>Login pop-up before checkout</td><td><a href="#f-F13">Guest checkout</a></td></tr><tr><td>Product and summary are below the first fold of the bag</td><td><a href="#f-F04">Product and order summary in the first fold of the bag</a></td></tr><tr><td>Bag shows only the pieces added</td><td><a href="#f-F03">Show related pieces in the bag</a></td></tr><tr><td>Bag doesn’t show which payment options are accepted</td><td><a href="#f-F25">Payment option logos and secure payment in the bag</a></td></tr><tr><td>No plus or minus button for quantity in the bag</td><td><a href="#f-F40">Plus and minus buttons for quantity in the bag</a></td></tr><tr><td>No gift option in the bag</td><td><a href="#f-F11">Gift message and gift wrap in the bag</a></td></tr><tr><td>Coupons and gift cards sit in two places</td><td><a href="#f-F41">Coupons, vouchers and gift cards in one place</a></td></tr><tr><td>Codes fail, no T&amp;C shown</td><td><a href="#f-F14">Show all codes with clear T&amp;C</a></td></tr><tr><td>Savings shown as one total or in %</td><td><a href="#f-F17">Each code and its saving in the price breakup</a></td></tr><tr><td>Delivery date shows only after the pincode</td><td><a href="#f-F20">Show the delivery date before the pincode</a></td></tr><tr><td>Shopper has to pick the address</td><td><a href="#f-F21">Preselect the saved address</a></td></tr><tr><td>Only the amount is shown</td><td><a href="#f-F23">Order summary on the payment page</a></td></tr><tr><td>UPI hidden on big orders, no reason given</td><td><a href="#f-F24">Show the UPI limit, grey out above it</a></td></tr><tr><td>No reason saved when a payment fails</td><td><a href="#f-F27">Track failed payments, add a retry screen</a></td></tr><tr><td>No price-drop alert</td><td><a href="#f-F32">Price-drop alert</a></td></tr><tr><td>No planned reminders after a cart is left</td><td><a href="#f-F33">Multi-channel cart recovery for ₹25K+ carts</a></td></tr><tr><td>No way to see the piece in a store from the bag</td><td><a href="#f-F42">Book a store visit for ₹25K+ carts</a></td></tr><tr><td>Left high-value carts aren’t followed up</td><td><a href="#f-F43">CRM call for ₹25K+ carts that are left</a></td></tr><tr><td>No way to see a piece live before paying</td><td><a href="#f-F44">Video call with a store expert, if possible</a></td></tr></table></div><div class="pb" data-p="P1"><div class="ph"><span class="pri p1">P1</span><span class="pt">Fix next</span><span class="pd">Smaller or not yet measured.</span></div><table class="pt2"><colgroup><col style="width:50%"><col></colgroup><tr><th>Problem today</th><th>What we change</th></tr><tr><td>A pop-up covers the cart when one piece is out of stock</td><td><a href="#f-F10">Show “Out of stock” on that item in the cart</a></td></tr><tr><td>No diamond details on the bag line</td><td><a href="#f-F45">Diamond details on the bag line</a></td></tr><tr><td>Just says “code not valid”</td><td><a href="#f-F15">Say why a code failed</a></td></tr><tr><td>No card offers</td><td><a href="#f-F19">Card offers (HDFC, ICICI)</a></td></tr><tr><td>No delivery date in the summary</td><td><a href="#f-F22">Delivery date in the order summary</a></td></tr></table></div><details class="pb" data-p="P2"><summary><span class="pri p2">P2</span><span class="pt">Later</span><span class="pd">Pilots, new ideas and items to confirm.</span><span class="pn">2</span></summary><table class="pt2"><colgroup><col style="width:50%"><col></colgroup><tr><th>Problem today</th><th>What we change</th></tr><tr><td>No clear next step after adding</td><td><a href="#f-F02">“Added to bag” pop-up</a></td></tr><tr><td>Details typed again</td><td><a href="#f-F26">Juspay autofill</a></td></tr></table></details></div>
+</section>
+
+<section class="part" id="fixes">
+ <h2><span class="n">6.</span>Issues and recommendations, step by step</h2>
+ <div class="howto"><b>How to share your decisions</b><ol>
+  <li>Tick <b>Yes</b> or <b>No</b> on every issue.</li>
+  <li>Add a one-line reason in the box next to it.</li>
+  <li>To change an issue’s priority, tap its <b>P0 / P1 / P2</b> badge and pick another from the drop-down.</li>
+  <li>When you’re done, tap <b>Download as CSV</b> and share the file with Troopod. It includes each issue’s priority, decision and reason.</li>
+ </ol></div>
+ <p class="sub">In journey order. Each issue shows what we see, who it hits, what Troopod recommends and who already does it.</p>
+ <div class="tools"><div class="tally"><span><b class="y" id="cy">0</b> yes · <b class="x" id="cn">0</b> no · <b id="co">26</b> open</span><button class="btn" id="csv" type="button">Download as CSV</button><button class="btn ghost" id="copy" type="button">Copy decisions</button><span class="st" id="st">Loading saved choices…</span></div><div class="filt" role="group" aria-label="Show by priority">Show <button type="button" data-f="all" aria-pressed="true">All</button><button type="button" data-f="P0" aria-pressed="false">P0</button><button type="button" data-f="P1" aria-pressed="false">P1</button><button type="button" data-f="P2" aria-pressed="false">P2</button><button type="button" data-f="open" aria-pressed="false">Not decided</button></div></div>
+ <nav class="jstrip" aria-label="Journey stages"><a href="#s-atb"><span class="sn">01</span><span class="st">Add to bag</span><span class="ct"><span class="pri p2">1 P2</span></span></a><a href="#s-login"><span class="sn">02</span><span class="st">Login</span><span class="ct"><span class="pri p0">1 P0</span></span></a><a href="#s-bag"><span class="sn">03</span><span class="st">The bag</span><span class="ct"><span class="pri p0">4 P0</span><span class="pri p1">2 P1</span></span></a><a href="#s-offers"><span class="sn">04</span><span class="st">Offers and savings</span><span class="ct"><span class="pri p0">3 P0</span><span class="pri p1">2 P1</span></span></a><a href="#s-delivery"><span class="sn">05</span><span class="st">Delivery and address</span><span class="ct"><span class="pri p0">2 P0</span><span class="pri p1">1 P1</span></span></a><a href="#s-payment"><span class="sn">06</span><span class="st">Payment</span><span class="ct"><span class="pri p0">4 P0</span><span class="pri p2">1 P2</span></span></a><a href="#s-after"><span class="sn">07</span><span class="st">Retargeting ₹25K+ carts</span><span class="ct"><span class="pri p0">5 P0</span></span></a></nav>
+<section class="stage" id="s-atb"><div class="stage-h"><h3>Add to bag</h3><p>The moment a piece goes into the bag, before the shopper opens it.</p></div><div class="feats">
+<article class="feat" id="f-F02" data-id="F02" data-pri="P2" data-title="“Added to bag” pop-up" data-prob="No clear next step after adding" data-stage="Add to bag" data-test="A/B test"><header><select class="psel p2" id="F02-p" data-default="P2" aria-label="Priority"><option value="P0">P0</option><option value="P1">P1</option><option value="P2" selected>P2</option></select><h4>“Added to bag” pop-up</h4></header><p class="fm">F02 · <span class="nw">New idea</span> · <span class="tt">A/B test</span></p><p class="ln "><b>What we see.</b> After Add to Bag there is no clear next step to the bag.</p><p class="ln rec"><b>We recommend.</b> Show a small pop-up with the piece, its price and a View bag button.</p><p class="ln "><b>Who does it.</b> GIVA shows “Item added to your cart” with a View cart button; PN Gadgil opens a mini-cart with View Cart.</p>
+<div class="dec"><label><input type="checkbox" class="yes" id="F02-y"> Yes</label><label><input type="checkbox" class="no" id="F02-n"> No</label><input type="text" class="why" id="F02-r" placeholder="Reason, in one line" aria-label="Reason for “Added to bag” pop-up with View bag"><span class="saved" aria-live="polite"></span></div></article>
+</div></section>
+<section class="stage" id="s-login"><div class="stage-h"><h3>Login</h3><p>The step between the bag and checkout.</p></div><div class="feats">
+<article class="feat" id="f-F13" data-id="F13" data-pri="P0" data-title="Guest checkout" data-prob="Login pop-up before checkout" data-stage="Login" data-test="Live rollout"><header><select class="psel p0" id="F13-p" data-default="P0" aria-label="Priority"><option value="P0" selected>P0</option><option value="P1">P1</option><option value="P2">P2</option></select><h4>Guest checkout</h4></header><p class="fm">F13 · <span class="ok">Agreed with Mia, 13 Nov</span> · <span class="tt">Live rollout</span></p><p class="ln "><b>What we see.</b> Signed out, the only forward button is Login to Proceed. On phone, 27.6 in 100 bag users saw the login pop-up and only 19.5 verified the OTP.</p><p class="ln "><b>Who it hits.</b> 9,363 phone bag users saw the login pop-up: 27.6 in 100.</p><p class="ln rec"><b>We recommend.</b> Let shoppers check out as a guest: they reach address and payment with just their phone number, and are offered an account after the order. NeuCoins and sign-up offers move to after payment.</p><p class="ln "><b>Who does it.</b> Tanishq has a “Guest User” tab with Guest Checkout on a mobile number. BlueStone and GIVA also let a shopper reach the address without an account.</p>
+<div class="dec"><label><input type="checkbox" class="yes" id="F13-y"> Yes</label><label><input type="checkbox" class="no" id="F13-n"> No</label><input type="text" class="why" id="F13-r" placeholder="Reason, in one line" aria-label="Reason for Guest checkout"><span class="saved" aria-live="polite"></span></div></article>
+</div></section>
+<section class="stage" id="s-bag"><div class="stage-h"><h3>The bag</h3><p>What the shopper sees when the bag opens.</p></div><div class="feats">
+<article class="feat" id="f-F04" data-id="F04" data-pri="P0" data-title="Product and order summary in the first fold of the bag" data-prob="Product and summary are below the first fold of the bag" data-stage="The bag" data-test="Live rollout"><header><select class="psel p0" id="F04-p" data-default="P0" aria-label="Priority"><option value="P0" selected>P0</option><option value="P1">P1</option><option value="P2">P2</option></select><h4>Product and order summary in the first fold of the bag</h4></header><p class="fm">F04 · <span class="au">From audit</span> · <span class="tt">Live rollout</span></p><p class="ln "><b>What we see.</b> On phone, the bag opens on offers and delivery blocks. The product and the order summary only show up after scrolling.</p><p class="ln "><b>Who it hits.</b> Every phone bag user: 33,910.</p><p class="ln rec"><b>We recommend.</b> Show the product, its price and the order summary in the first fold of the bag. Keep offers to one line, with details one tap away.</p><p class="ln "><b>Who does it.</b> 11 of 11 competitors show the item and price on the first bag screen, including CaratLane, GIVA, Candere and Tata CLiQ Luxury.</p>
+<div class="dec"><label><input type="checkbox" class="yes" id="F04-y"> Yes</label><label><input type="checkbox" class="no" id="F04-n"> No</label><input type="text" class="why" id="F04-r" placeholder="Reason, in one line" aria-label="Reason for Product and order summary in the first fold of the bag"><span class="saved" aria-live="polite"></span></div></article>
+<article class="feat" id="f-F03" data-id="F03" data-pri="P0" data-title="Show related pieces in the bag" data-prob="Bag shows only the pieces added" data-stage="The bag" data-test="A/B test"><header><select class="psel p0" id="F03-p" data-default="P0" aria-label="Priority"><option value="P0" selected>P0</option><option value="P1">P1</option><option value="P2">P2</option></select><h4>Show related pieces in the bag</h4></header><p class="fm">F03 · <span class="nw">New idea</span> · <span class="tt">A/B test</span></p><p class="ln "><b>What we see.</b> The bag shows only the pieces added.</p><p class="ln rec"><b>We recommend.</b> Show related pieces in the bag, for example matching chains for a pendant, or a necklace from the same collection as the earrings.</p><p class="ln "><b>Who does it.</b> BlueStone shows “Browse through our exclusive collection of Chains which match this Pendant” with a Browse Chains button on the cart line. CaratLane has a “Complete Your Look” block in its cart.</p>
+<div class="dec"><label><input type="checkbox" class="yes" id="F03-y"> Yes</label><label><input type="checkbox" class="no" id="F03-n"> No</label><input type="text" class="why" id="F03-r" placeholder="Reason, in one line" aria-label="Reason for Show related pieces in the bag"><span class="saved" aria-live="polite"></span></div></article>
+<article class="feat" id="f-F25" data-id="F25" data-pri="P0" data-title="Payment option logos and secure payment in the bag" data-prob="Bag doesn’t show which payment options are accepted" data-stage="The bag" data-test="Live rollout"><header><select class="psel p0" id="F25-p" data-default="P0" aria-label="Priority"><option value="P0" selected>P0</option><option value="P1">P1</option><option value="P2">P2</option></select><h4>Payment option logos and secure payment in the bag</h4></header><p class="fm">F25 · <span class="nw">New idea</span> · <span class="tt">Live rollout</span></p><p class="ln "><b>What we see.</b> The bag shows no payment options. Shoppers only see which methods they can use (UPI, cards, net banking) after login, address and the payment page. Checkout has no secure-payment badge, and the return policy and whether delivery is free are not clear next to the total.</p><p class="ln rec"><b>We recommend.</b> Under the total in the bag, next to the Checkout button, show the logos of every accepted method (UPI, cards, net banking) with a “100% secure payment” line. Repeat it on checkout, with the return policy for that piece and whether delivery is free.</p><p class="ln "><b>Who does it.</b> BlueStone shows UPI, Visa, Mastercard, AmEx and RuPay logos on its cart page; Candere shows “We Accept” with card logos.</p>
+<div class="dec"><label><input type="checkbox" class="yes" id="F25-y"> Yes</label><label><input type="checkbox" class="no" id="F25-n"> No</label><input type="text" class="why" id="F25-r" placeholder="Reason, in one line" aria-label="Reason for Show the payment options in the bag, with secure payment, returns and free delivery"><span class="saved" aria-live="polite"></span></div></article>
+<article class="feat" id="f-F10" data-id="F10" data-pri="P1" data-title="Show “Out of stock” on that item in the cart" data-prob="A pop-up covers the cart when one piece is out of stock" data-stage="The bag" data-test="Live rollout"><header><select class="psel p1" id="F10-p" data-default="P1" aria-label="Priority"><option value="P0">P0</option><option value="P1" selected>P1</option><option value="P2">P2</option></select><h4>Show “Out of stock” on that item in the cart</h4></header><p class="fm">F10 · <span class="au">From audit</span> · <span class="tt">Live rollout</span></p><p class="ln "><b>What we see.</b> When one piece in the cart is out of stock, an “Items Out Of Stock” pop-up covers the whole cart on load and the shopper must tap Back To Bag. 259 phone users also saw a pop-up at the address step; 193 were told only after choosing an address, and 15 in 100 product views are of out-of-stock pieces.</p><p class="ln "><b>Who it hits.</b> 259 phone users saw the pop-up at the address step; 193 were told after choosing an address.</p><p class="ln rec"><b>We recommend.</b> Mark the piece as out of stock on its own line with Replace and See similar, and let the rest of the bag continue.</p><p class="ln "><b>Who does it.</b> 3 of 9 competitors flag stock in the bag.</p>
+<div class="dec"><label><input type="checkbox" class="yes" id="F10-y"> Yes</label><label><input type="checkbox" class="no" id="F10-n"> No</label><input type="text" class="why" id="F10-r" placeholder="Reason, in one line" aria-label="Reason for Out of stock flagged on the line"><span class="saved" aria-live="polite"></span></div></article>
+<article class="feat" id="f-F40" data-id="F40" data-pri="P0" data-title="Plus and minus buttons for quantity in the bag" data-prob="No plus or minus button for quantity in the bag" data-stage="The bag" data-test="Live rollout"><header><select class="psel p0" id="F40-p" data-default="P0" aria-label="Priority"><option value="P0" selected>P0</option><option value="P1">P1</option><option value="P2">P2</option></select><h4>Plus and minus buttons for quantity in the bag</h4></header><p class="fm">F40 · <span class="nw">New idea</span> · <span class="tt">Live rollout</span></p><p class="ln "><b>What we see.</b> The bag has no plus or minus button to change quantity, and gross weight is picked only on the product page (for example 1.385 g or 1.403 g).</p><p class="ln rec"><b>We recommend.</b> Add plus and minus buttons to change quantity in the bag, with the price updating on the spot. This can be only for eligible pieces, for example a ₹5K ring but not a ₹2 lakh necklace. Let shoppers change gross weight in the bag too where a piece has options.</p><p class="ln "><b>Who does it.</b> BlueStone has a Quantity drop-down on each cart item.</p>
+<div class="dec"><label><input type="checkbox" class="yes" id="F40-y"> Yes</label><label><input type="checkbox" class="no" id="F40-n"> No</label><input type="text" class="why" id="F40-r" placeholder="Reason, in one line" aria-label="Reason for Plus and minus buttons for quantity in the bag"><span class="saved" aria-live="polite"></span></div></article>
+<article class="feat" id="f-F45" data-id="F45" data-pri="P1" data-title="Diamond details on the bag line" data-prob="No diamond details on the bag line" data-stage="The bag" data-test="A/B test"><header><select class="psel p1" id="F45-p" data-default="P1" aria-label="Priority"><option value="P0">P0</option><option value="P1" selected>P1</option><option value="P2">P2</option></select><h4>Diamond details on the bag line</h4></header><p class="fm">F45 · <span class="nw">New idea</span> · <span class="tt">A/B test</span></p><p class="ln "><b>What we see.</b> The bag line shows name, price, quantity and weight, but not the diamond details. Diamond pieces convert worst: under 1% of diamond items added are bought.</p><p class="ln rec"><b>We recommend.</b> Show carat, clarity and the certificate on the bag line for diamond pieces.</p>
+<div class="dec"><label><input type="checkbox" class="yes" id="F45-y"> Yes</label><label><input type="checkbox" class="no" id="F45-n"> No</label><input type="text" class="why" id="F45-r" placeholder="Reason, in one line" aria-label="Reason for Diamond details on the bag line"><span class="saved" aria-live="polite"></span></div></article>
+<article class="feat" id="f-F11" data-id="F11" data-pri="P0" data-title="Gift message and gift wrap in the bag" data-prob="No gift option in the bag" data-stage="The bag" data-test="Live rollout"><header><select class="psel p0" id="F11-p" data-default="P0" aria-label="Priority"><option value="P0" selected>P0</option><option value="P1">P1</option><option value="P2">P2</option></select><h4>Gift message and gift wrap in the bag</h4></header><p class="fm">F11 · <span class="au">From audit</span> · <span class="tt">Live rollout</span></p><p class="ln "><b>What we see.</b> There is no gift option in the bag. A gift message field is already in the page code but hidden.</p><p class="ln rec"><b>We recommend.</b> Add a gift message box and a gift wrap option in the bag, right above the Checkout button.</p><p class="ln "><b>Who does it.</b> BlueStone has a “Gift Message (Optional) · Add” row right above Place Order. Tanishq, CaratLane and Melorra also offer gift messages or wrap.</p>
+<div class="dec"><label><input type="checkbox" class="yes" id="F11-y"> Yes</label><label><input type="checkbox" class="no" id="F11-n"> No</label><input type="text" class="why" id="F11-r" placeholder="Reason, in one line" aria-label="Reason for Gift message and gift wrap in the bag"><span class="saved" aria-live="polite"></span></div></article>
+</div></section>
+<section class="stage" id="s-offers"><div class="stage-h"><h3>Offers and savings</h3><p>Coupons, gift cards and how savings are shown.</p></div><div class="feats">
+<article class="feat" id="f-F41" data-id="F41" data-pri="P0" data-title="Coupons, vouchers and gift cards in one place" data-prob="Coupons and gift cards sit in two places" data-stage="Offers and savings" data-test="Live rollout"><header><select class="psel p0" id="F41-p" data-default="P0" aria-label="Priority"><option value="P0" selected>P0</option><option value="P1">P1</option><option value="P2">P2</option></select><h4>Coupons, vouchers and gift cards in one place</h4></header><p class="fm">F41 · <span class="ok">Agreed with Mia, 13 Nov</span> · <span class="tt">Live rollout</span></p><p class="ln "><b>What we see.</b> Coupons sit in the bag, while points and gift cards sit on checkout. Shoppers look for savings in two places, and gift card codes end up in the coupon box.</p><p class="ln rec"><b>We recommend.</b> Move the coupon section next to gift cards, vouchers and points, so every way to save is in one place. Mia has agreed coupons can move; points and gift cards stay on checkout.</p><p class="ln "><b>Who does it.</b> BlueStone has one “Apply Voucher / Gift Card” link right under Place Order.</p>
+<div class="dec"><label><input type="checkbox" class="yes" id="F41-y"> Yes</label><label><input type="checkbox" class="no" id="F41-n"> No</label><input type="text" class="why" id="F41-r" placeholder="Reason, in one line" aria-label="Reason for Coupons, vouchers and gift cards in one place"><span class="saved" aria-live="polite"></span></div></article>
+<article class="feat" id="f-F14" data-id="F14" data-pri="P0" data-title="Show all codes with clear T&amp;C" data-prob="Codes fail, no T&amp;C shown" data-stage="Offers and savings" data-test="Live rollout"><header><select class="psel p0" id="F14-p" data-default="P0" aria-label="Priority"><option value="P0" selected>P0</option><option value="P1">P1</option><option value="P2">P2</option></select><h4>Show all codes with clear T&amp;C</h4></header><p class="fm">F14 · <span class="ok">Agreed with Mia, 13 Nov</span> · <span class="tt">Live rollout</span></p><p class="ln "><b>What we see.</b> MIA500 was refused for 9,294 users against 6,091 accepted (all devices). The code is shown on every product page; in one four-week read, 2,103 of 3,477 rejections were signed-in shoppers, most likely ones who had already used it. Mia: MIA500 needs ₹3,000+ and excludes gold coins and silver.</p><p class="ln "><b>Who it hits.</b> 9,294 users had MIA500 refused (all devices).</p><p class="ln rec"><b>We recommend.</b> Keep showing all codes, and write each code’s T&amp;C clearly under it, for example “MIA500: only on orders above ₹3,000; not on gold coins or silver”.</p><p class="ln "><b>Who does it.</b> CaratLane marks a code Not Applicable in its coupon sheet.</p>
+<div class="dec"><label><input type="checkbox" class="yes" id="F14-y"> Yes</label><label><input type="checkbox" class="no" id="F14-n"> No</label><input type="text" class="why" id="F14-r" placeholder="Reason, in one line" aria-label="Reason for Show all codes with clear T&amp;C"><span class="saved" aria-live="polite"></span></div></article>
+<article class="feat" id="f-F15" data-id="F15" data-pri="P1" data-title="Say why a code failed" data-prob="Just says “code not valid”" data-stage="Offers and savings" data-test="Live rollout"><header><select class="psel p1" id="F15-p" data-default="P1" aria-label="Priority"><option value="P0">P0</option><option value="P1" selected>P1</option><option value="P2">P2</option></select><h4>Say why a code failed</h4></header><p class="fm">F15 · <span class="au">From audit</span> · <span class="tt">Live rollout</span></p><p class="ln "><b>What we see.</b> The only message is “The code that you have entered is not valid.”</p><p class="ln "><b>Who it hits.</b> Same shoppers as F14: 9,294 refused MIA500.</p><p class="ln rec"><b>We recommend.</b> Show the real reason, for example a minimum order value or an excluded item.</p><p class="ln "><b>Who does it.</b> GIVA says why each code doesn’t apply.</p>
+<div class="dec"><label><input type="checkbox" class="yes" id="F15-y"> Yes</label><label><input type="checkbox" class="no" id="F15-n"> No</label><input type="text" class="why" id="F15-r" placeholder="Reason, in one line" aria-label="Reason for Say why a code is refused"><span class="saved" aria-live="polite"></span></div></article>
+<article class="feat" id="f-F17" data-id="F17" data-pri="P0" data-title="Each code and its saving in the price breakup" data-prob="Savings shown as one total or in %" data-stage="Offers and savings" data-test="Live rollout"><header><select class="psel p0" id="F17-p" data-default="P0" aria-label="Priority"><option value="P0" selected>P0</option><option value="P1">P1</option><option value="P2">P2</option></select><h4>Each code and its saving in the price breakup</h4></header><p class="fm">F17 · <span class="ok">Agreed with Mia, 13 Nov</span> · <span class="tt">Live rollout</span></p><p class="ln "><b>What we see.</b> Item lines show 25% Off on making charges, not a rupee amount. One bag showed a ₹7,175 saving under Coupon Discount with no code typed. On a ₹1 lakh bag the code was credited with ₹11,287, of which ₹10,787 was the making-charge offer, while the summary showed “Discount ₹0”.</p><p class="ln rec"><b>We recommend.</b> In the cart price breakup, list every code and offer on its own line with its rupee saving, not just one total. For example: MIA500 − ₹500, then Making charges 25% off − ₹10,787, then the total saved.</p><p class="ln "><b>Who does it.</b> Candere names the applied code in the summary: “Discount (GLOW)”. 5 of 7 competitors name each saving with its amount.</p>
+<div class="dec"><label><input type="checkbox" class="yes" id="F17-y"> Yes</label><label><input type="checkbox" class="no" id="F17-n"> No</label><input type="text" class="why" id="F17-r" placeholder="Reason, in one line" aria-label="Reason for Each saving on its own line, in rupees"><span class="saved" aria-live="polite"></span></div></article>
+<article class="feat" id="f-F19" data-id="F19" data-pri="P1" data-title="Card offers (HDFC, ICICI)" data-prob="No card offers" data-stage="Offers and savings" data-test="A/B test"><header><select class="psel p1" id="F19-p" data-default="P1" aria-label="Priority"><option value="P0">P0</option><option value="P1" selected>P1</option><option value="P2">P2</option></select><h4>Card offers (HDFC, ICICI)</h4></header><p class="fm">F19 · <span class="cf">Confirm with Mia</span> · <span class="tt">A/B test</span></p><p class="ln "><b>What we see.</b> No bank or card offers are shown in the bag or at payment.</p><p class="ln rec"><b>We recommend.</b> Show offers for premium cards (for example HDFC and ICICI) in the bag and at payment, aimed at high-value bags.</p><p class="ln "><b>Who does it.</b> CaratLane runs an SBI card discount of up to ₹4,000 on orders above ₹50,000. GIVA has run HDFC and ICICI card offers; Myntra applies bank discounts automatically at payment.</p>
+<div class="dec"><label><input type="checkbox" class="yes" id="F19-y"> Yes</label><label><input type="checkbox" class="no" id="F19-n"> No</label><input type="text" class="why" id="F19-r" placeholder="Reason, in one line" aria-label="Reason for Card offers"><span class="saved" aria-live="polite"></span></div></article>
+</div></section>
+<section class="stage" id="s-delivery"><div class="stage-h"><h3>Delivery and address</h3><p>Pincode, delivery date and the address step.</p></div><div class="feats">
+<article class="feat" id="f-F20" data-id="F20" data-pri="P0" data-title="Show the delivery date before the pincode" data-prob="Delivery date shows only after the pincode" data-stage="Delivery and address" data-test="Live rollout"><header><select class="psel p0" id="F20-p" data-default="P0" aria-label="Priority"><option value="P0" selected>P0</option><option value="P1">P1</option><option value="P2">P2</option></select><h4>Show the delivery date before the pincode</h4></header><p class="fm">F20 · <span class="ok">Agreed with Mia, 13 Nov</span> · <span class="tt">Live rollout</span></p><p class="ln "><b>What we see.</b> The delivery date shows only after the shopper types a pincode in the bag. A pincode typed on the product page is not carried over. 760 phone users hit a “not deliverable” message on the bag.</p><p class="ln "><b>Who it hits.</b> 760 phone users hit a serviceability failure on the bag.</p><p class="ln rec"><b>We recommend.</b> Show an estimated delivery date on each bag item straight away, using the shopper’s location or last pincode. Remember the pincode once entered and confirm the exact date.</p><p class="ln "><b>Who does it.</b> CaratLane (“Delivery by Tomorrow 4PM–9PM”), GIVA (“Free Delivery by 19th October”) and Candere (“Delivery by 23rd Oct”) show a date in the bag.</p>
+<div class="dec"><label><input type="checkbox" class="yes" id="F20-y"> Yes</label><label><input type="checkbox" class="no" id="F20-n"> No</label><input type="text" class="why" id="F20-r" placeholder="Reason, in one line" aria-label="Reason for Show the delivery date before the pincode"><span class="saved" aria-live="polite"></span></div></article>
+<article class="feat" id="f-F21" data-id="F21" data-pri="P0" data-title="Preselect the saved address" data-prob="Shopper has to pick the address" data-stage="Delivery and address" data-test="Live rollout"><header><select class="psel p0" id="F21-p" data-default="P0" aria-label="Priority"><option value="P0" selected>P0</option><option value="P1">P1</option><option value="P2">P2</option></select><h4>Preselect the saved address</h4></header><p class="fm">F21 · <span class="au">From audit</span> · <span class="tt">Live rollout</span></p><p class="ln "><b>What we see.</b> No address is selected; the button reads Select Address to Proceed. 45.9 in 100 phone checkout starters confirmed an address.</p><p class="ln "><b>Who it hits.</b> Phone checkout starters: 45.9 in 100 confirmed an address.</p><p class="ln rec"><b>We recommend.</b> Preselect the single or last-used address and enable Continue to payment.</p><p class="ln "><b>Who does it.</b> Razorpay Magic Checkout and Shopflo, used by many Indian D2C brands, select the last-used address by default.</p>
+<div class="dec"><label><input type="checkbox" class="yes" id="F21-y"> Yes</label><label><input type="checkbox" class="no" id="F21-n"> No</label><input type="text" class="why" id="F21-r" placeholder="Reason, in one line" aria-label="Reason for Preselect the saved address"><span class="saved" aria-live="polite"></span></div></article>
+<article class="feat" id="f-F22" data-id="F22" data-pri="P1" data-title="Delivery date in the order summary" data-prob="No delivery date in the summary" data-stage="Delivery and address" data-test="Live rollout"><header><select class="psel p1" id="F22-p" data-default="P1" aria-label="Priority"><option value="P0">P0</option><option value="P1" selected>P1</option><option value="P2">P2</option></select><h4>Delivery date in the order summary</h4></header><p class="fm">F22 · <span class="nw">New idea</span> · <span class="tt">Live rollout</span></p><p class="ln "><b>What we see.</b> The date is not repeated in the order summary.</p><p class="ln rec"><b>We recommend.</b> Show Delivery by [date] in the order summary through checkout.</p><p class="ln "><b>Who does it.</b> CaratLane shows “Delivery by” in its order summary; Candere shows “Delivery by [date]” on each cart item.</p>
+<div class="dec"><label><input type="checkbox" class="yes" id="F22-y"> Yes</label><label><input type="checkbox" class="no" id="F22-n"> No</label><input type="text" class="why" id="F22-r" placeholder="Reason, in one line" aria-label="Reason for “Delivery by [date]” in the order summary"><span class="saved" aria-live="polite"></span></div></article>
+</div></section>
+<section class="stage" id="s-payment"><div class="stage-h"><h3>Payment</h3><p>The payment page and what happens after Pay.</p></div><div class="feats">
+<article class="feat" id="f-F23" data-id="F23" data-pri="P0" data-title="Order summary on the payment page" data-prob="Only the amount is shown" data-stage="Payment" data-test="Live rollout"><header><select class="psel p0" id="F23-p" data-default="P0" aria-label="Priority"><option value="P0" selected>P0</option><option value="P1">P1</option><option value="P2">P2</option></select><h4>Order summary on the payment page</h4></header><p class="fm">F23 · <span class="au">From audit</span> · <span class="tt">Live rollout</span></p><p class="ln "><b>What we see.</b> The payment page shows the Order Amount and methods only: no item, delivery date or returns line. On phone, 44.6 in 100 payment-page users pay.</p><p class="ln "><b>Who it hits.</b> Every shopper at payment: 2,821 phone users, of whom 44.6 in 100 paid.</p><p class="ln rec"><b>We recommend.</b> Show item, weight, delivery date and total in a collapsed block above the payment frame.</p><p class="ln "><b>Who does it.</b> GIVA lists the item and an order summary at its checkout gate.</p>
+<div class="dec"><label><input type="checkbox" class="yes" id="F23-y"> Yes</label><label><input type="checkbox" class="no" id="F23-n"> No</label><input type="text" class="why" id="F23-r" placeholder="Reason, in one line" aria-label="Reason for Order summary on the payment page"><span class="saved" aria-live="polite"></span></div></article>
+<article class="feat" id="f-F24" data-id="F24" data-pri="P0" data-title="Show the UPI limit, grey out above it" data-prob="UPI hidden on big orders, no reason given" data-stage="Payment" data-test="Live rollout"><header><select class="psel p0" id="F24-p" data-default="P0" aria-label="Priority"><option value="P0" selected>P0</option><option value="P1">P1</option><option value="P2">P2</option></select><h4>Show the UPI limit, grey out above it</h4></header><p class="fm">F24 · <span class="ok">Agreed with Mia, 13 Nov</span> · <span class="tt">Live rollout</span></p><p class="ln "><b>What we see.</b> On desktop, UPI was listed at ₹12,672 but not at ₹1,43,709. Mia: the UPI limit is a compliance rule. A ₹1,82,280 payment showed only cards and net banking: no UPI, EMI or wallet, and no item or delivery date.</p><p class="ln "><b>Who it hits.</b> High-value bags: 3,093 phone bag users at ₹50K and above paid at 0.55 per 100.</p><p class="ln rec"><b>We recommend.</b> Keep UPI visible above the limit but greyed out, and show the limit and the reason when tapped. Mia to confirm the highest amount UPI can be pushed to, so UPI stays open for as many orders as possible.</p><p class="ln "><b>Who does it.</b> Tanishq states payment limits by order value in its FAQ (cash on delivery for ₹1,000–₹10,000). Cashfree advises checkouts to explain UPI limits and offer another method.</p>
+<div class="dec"><label><input type="checkbox" class="yes" id="F24-y"> Yes</label><label><input type="checkbox" class="no" id="F24-n"> No</label><input type="text" class="why" id="F24-r" placeholder="Reason, in one line" aria-label="Reason for UPI shown but disabled above the limit"><span class="saved" aria-live="polite"></span></div></article>
+<article class="feat" id="f-F26" data-id="F26" data-pri="P2" data-title="Juspay autofill" data-prob="Details typed again" data-stage="Payment" data-test="A/B test"><header><select class="psel p2" id="F26-p" data-default="P2" aria-label="Priority"><option value="P0">P0</option><option value="P1">P1</option><option value="P2" selected>P2</option></select><h4>Juspay autofill</h4></header><p class="fm">F26 · <span class="nw">New idea</span> · <span class="tt">A/B test</span></p><p class="ln "><b>What we see.</b> No express checkout or saved-details option was seen.</p><p class="ln rec"><b>We recommend.</b> Check whether Juspay autofill can fill saved details at checkout.</p><p class="ln "><b>Who does it.</b> BlueStone offers Express Checkout (“Preferred by 83% users”). 3 of 7 competitors offer an express checkout.</p>
+<div class="dec"><label><input type="checkbox" class="yes" id="F26-y"> Yes</label><label><input type="checkbox" class="no" id="F26-n"> No</label><input type="text" class="why" id="F26-r" placeholder="Reason, in one line" aria-label="Reason for Autofill and express checkout"><span class="saved" aria-live="polite"></span></div></article>
+<article class="feat" id="f-F27" data-id="F27" data-pri="P0" data-title="Track failed payments, add a retry screen" data-prob="No reason saved when a payment fails" data-stage="Payment" data-test="Live rollout"><header><select class="psel p0" id="F27-p" data-default="P0" aria-label="Priority"><option value="P0" selected>P0</option><option value="P1">P1</option><option value="P2">P2</option></select><h4>Track failed payments, add a retry screen</h4></header><p class="fm">F27 · <span class="au">From audit</span> · <span class="tt">Live rollout</span></p><p class="ln "><b>What we see.</b> The failure reason is (not set) on every failed row. 452 phone users had a failed transaction against 1,259 who purchased. In another four-week read, 402 payments failed with no reason recorded.</p><p class="ln "><b>Who it hits.</b> 452 phone users had a failed payment.</p><p class="ln rec"><b>We recommend.</b> Pass the gateway error code into the failure event, then show a clear retry screen that keeps the bag.</p><p class="ln "><b>Who does it.</b> Juspay Retry shows the failure reason and other payment methods instead of a plain error; Razorpay checkout lets shoppers retry by default.</p>
+<div class="dec"><label><input type="checkbox" class="yes" id="F27-y"> Yes</label><label><input type="checkbox" class="no" id="F27-n"> No</label><input type="text" class="why" id="F27-r" placeholder="Reason, in one line" aria-label="Reason for Record why payments fail"><span class="saved" aria-live="polite"></span></div></article>
+</div></section>
+<section class="stage" id="s-after"><div class="stage-h"><h3>Retargeting ₹25K+ carts</h3><p>Consistent triggers across channels for high-value shoppers, before and after they leave the bag.</p></div><div class="feats">
+<article class="feat" id="f-F32" data-id="F32" data-pri="P0" data-title="Price-drop alert" data-prob="No price-drop alert" data-stage="Retargeting ₹25K+ carts" data-test="A/B test"><header><select class="psel p0" id="F32-p" data-default="P0" aria-label="Priority"><option value="P0" selected>P0</option><option value="P1">P1</option><option value="P2">P2</option></select><h4>Price-drop alert</h4></header><p class="fm">F32 · <span class="nw">New idea</span> · <span class="tt">A/B test</span></p><p class="ln "><b>What we see.</b> Shoppers waiting for a better price have no reason to come back.</p><p class="ln rec"><b>We recommend.</b> Offer “Get notified when the price drops” in the bag and on the product page, and send it on WhatsApp and email.</p><p class="ln "><b>Who does it.</b> Tanishq and Candere.</p>
+<div class="dec"><label><input type="checkbox" class="yes" id="F32-y"> Yes</label><label><input type="checkbox" class="no" id="F32-n"> No</label><input type="text" class="why" id="F32-r" placeholder="Reason, in one line" aria-label="Reason for Price-drop alert"><span class="saved" aria-live="polite"></span></div></article>
+<article class="feat" id="f-F33" data-id="F33" data-pri="P0" data-title="Multi-channel cart recovery for ₹25K+ carts" data-prob="No planned reminders after a cart is left" data-stage="Retargeting ₹25K+ carts" data-test="A/B test"><header><select class="psel p0" id="F33-p" data-default="P0" aria-label="Priority"><option value="P0" selected>P0</option><option value="P1">P1</option><option value="P2">P2</option></select><h4>Multi-channel cart recovery for ₹25K+ carts</h4></header><p class="fm">F33 · <span class="nw">New idea</span> · <span class="tt">A/B test</span></p><p class="ln "><b>What we see.</b> Shoppers who leave a cart get no consistent reminder. ₹25K+ bags convert worst: 1.55 of 100 pay at ₹25–50K and 0.55 of 100 at ₹50K+.</p><p class="ln "><b>Who it hits.</b> Phone bags of ₹25K and above: 6,250 bag users, paying at 1.55 and 0.55 per 100.</p><p class="ln rec"><b>We recommend.</b> Send a set sequence of reminders on WhatsApp, SMS and email after a ₹25K+ cart is left: within an hour, then the next day, then a few days later, each showing the exact piece.</p><p class="ln "><b>Who does it.</b> GIVA sends a WhatsApp reminder about 30 minutes after a cart is left, then an email. Tanishq runs cart-abandonment campaigns through MoEngage.</p>
+<div class="dec"><label><input type="checkbox" class="yes" id="F33-y"> Yes</label><label><input type="checkbox" class="no" id="F33-n"> No</label><input type="text" class="why" id="F33-r" placeholder="Reason, in one line" aria-label="Reason for Multi-channel cart recovery for ₹25K+ carts"><span class="saved" aria-live="polite"></span></div></article>
+<article class="feat" id="f-F42" data-id="F42" data-pri="P0" data-title="Book a store visit for ₹25K+ carts" data-prob="No way to see the piece in a store from the bag" data-stage="Retargeting ₹25K+ carts" data-test="A/B test"><header><select class="psel p0" id="F42-p" data-default="P0" aria-label="Priority"><option value="P0" selected>P0</option><option value="P1">P1</option><option value="P2">P2</option></select><h4>Book a store visit for ₹25K+ carts</h4></header><p class="fm">F42 · <span class="nw">New idea</span> · <span class="tt">A/B test</span></p><p class="ln "><b>What we see.</b> High-value shoppers have no way to see the piece in a store from the bag. Mia has 200-plus stores.</p><p class="ln "><b>Who it hits.</b> Phone bags of ₹25K and above: 6,250 bag users.</p><p class="ln rec"><b>We recommend.</b> Add a “Book a store visit” button in the bag for ₹25K+ carts, and include it in the reminder messages.</p><p class="ln "><b>Who does it.</b> CaratLane shows “Pickup today from 5 stores nearby” in its bag.</p>
+<div class="dec"><label><input type="checkbox" class="yes" id="F42-y"> Yes</label><label><input type="checkbox" class="no" id="F42-n"> No</label><input type="text" class="why" id="F42-r" placeholder="Reason, in one line" aria-label="Reason for Book a store visit for ₹25K+ carts"><span class="saved" aria-live="polite"></span></div></article>
+<article class="feat" id="f-F43" data-id="F43" data-pri="P0" data-title="CRM call for ₹25K+ carts that are left" data-prob="Left high-value carts aren’t followed up" data-stage="Retargeting ₹25K+ carts" data-test="A/B test"><header><select class="psel p0" id="F43-p" data-default="P0" aria-label="Priority"><option value="P0" selected>P0</option><option value="P1">P1</option><option value="P2">P2</option></select><h4>CRM call for ₹25K+ carts that are left</h4></header><p class="fm">F43 · <span class="nw">New idea</span> · <span class="tt">A/B test</span></p><p class="ln "><b>What we see.</b> High-value carts that are left are not followed up in a planned way.</p><p class="ln "><b>Who it hits.</b> Phone bags of ₹25K and above: 6,250 bag users.</p><p class="ln rec"><b>We recommend.</b> Have Mia’s CRM team call shoppers who leave a ₹25K+ cart, within a set time, and log the outcome so the sales can be counted.</p><p class="ln "><b>Who does it.</b> Tanishq runs cart-abandonment campaigns; GIVA follows up on WhatsApp within 30 minutes.</p>
+<div class="dec"><label><input type="checkbox" class="yes" id="F43-y"> Yes</label><label><input type="checkbox" class="no" id="F43-n"> No</label><input type="text" class="why" id="F43-r" placeholder="Reason, in one line" aria-label="Reason for CRM call for ₹25K+ carts that are left"><span class="saved" aria-live="polite"></span></div></article>
+<article class="feat" id="f-F44" data-id="F44" data-pri="P0" data-title="Video call with a store expert, if possible" data-prob="No way to see a piece live before paying" data-stage="Retargeting ₹25K+ carts" data-test="A/B test"><header><select class="psel p0" id="F44-p" data-default="P0" aria-label="Priority"><option value="P0" selected>P0</option><option value="P1">P1</option><option value="P2">P2</option></select><h4>Video call with a store expert, if possible</h4></header><p class="fm">F44 · <span class="nw">New idea</span> · <span class="tt">A/B test</span></p><p class="ln "><b>What we see.</b> Shoppers can’t see a high-value piece live before paying. Mia has said store staff for video calls is limited.</p><p class="ln rec"><b>We recommend.</b> Offer a video call with a store expert for ₹25K+ carts, starting small with the staff Mia can spare.</p><p class="ln "><b>Who does it.</b> CaratLane and BlueStone offer video calls.</p>
+<div class="dec"><label><input type="checkbox" class="yes" id="F44-y"> Yes</label><label><input type="checkbox" class="no" id="F44-n"> No</label><input type="text" class="why" id="F44-r" placeholder="Reason, in one line" aria-label="Reason for Video call with a store expert, if possible"><span class="saved" aria-live="polite"></span></div></article>
+</div></section></section>
+
+<section class="part" id="agreed">
+ <h2><span class="n">7.</span>Already discussed with Mia</h2>
+ <p class="sub">From the call on 13 November 2026.</p>
+ <div class="grid2">
+  <div class="pc"><span class="k hi">Agreed</span><ul>
+   <li>Show the coupon and making-charge savings as separate lines</li>
+   <li>Clearer coupon eligibility and T&amp;Cs</li>
+   <li>Save the pincode once entered</li>
+   <li>Show the UPI limit at checkout</li>
+   <li>Add guest checkout</li>
+   <li>Coupons can move; points and gift cards stay on checkout</li>
+  </ul></div>
+  <div class="pc"><span class="k lo">Not possible</span><ul>
+   <li>EMI and Pay Later: not allowed across Titan brands</li>
+   <li>Video calls from the bag: not enough store staff online</li>
+  </ul></div>
+ </div>
+</section>
+
+<section class="part" id="measure">
+ <h2><span class="n">8.</span>How we will roll out and measure</h2>
+ <p class="sub">Changes we are confident about, that the data backs, that are standard across e-commerce and that have the most impact go live together in one rollout. We note today’s number, launch, and compare the same number after. The rest are promising ideas that we run as A/B tests first, so the lift shows up in Mia’s own numbers before a full launch. Each issue in section 6 is marked <b>Live rollout</b> or <b>A/B test</b>.</p>
+ <div class="goal"><p><b>The number for the whole revamp:</b> share of phone shoppers who open the bag and go on to pay. Today it is <b>3.71%</b>.</p></div>
+ <h3 class="fh">Live rollout: measured before and after</h3>
+ <div class="tw"><table class="mt">
+  <tr><th>What we change</th><th>What we measure</th><th class="n">Today</th></tr>
+  <tr><td>Guest checkout</td><td>Phone shoppers who open the bag and start checkout</td><td class="n tdv"><span class="pv">22.3%<em class="up">↑ aim higher</em></span><span class="bt"><i class="" style="width:22.3%"></i></span><small>start checkout</small></td></tr>
+  <tr><td>Item and total in the first fold of the bag</td><td>Same: bag to checkout started</td><td class="n tdv"><span class="pv">22.3%<em class="up">↑ aim higher</em></span><span class="bt"><i class="" style="width:22.3%"></i></span><small>start checkout</small></td></tr>
+  <tr><td>Clear T&amp;C on codes; why a code fails; saving per code</td><td>Shoppers who try MIA500 and get it refused</td><td class="n tdv"><span class="pv">60%<em class="dn">↓ aim lower</em></span><span class="bt"><i class="r" style="width:60%"></i></span><small>refused</small></td></tr>
+  <tr><td>“Out of stock” on the item, not a pop-up</td><td>Checkout starters who hit the out-of-stock pop-up at the address step (259 shoppers)</td><td class="n tdv"><span class="pv">3.4%<em class="dn">↓ aim lower</em></span><span class="bt"><i class="r" style="width:3.4%"></i></span><small>of checkout starters</small></td></tr>
+  <tr><td>Delivery date before the pincode; preselect the address; date in the summary</td><td>Checkout starters who confirm an address</td><td class="n tdv"><span class="pv">45.9%<em class="up">↑ aim higher</em></span><span class="bt"><i class="" style="width:45.9%"></i></span><small>confirm address</small></td></tr>
+  <tr><td>Order summary, UPI limit and payment logos on the payment page</td><td>Shoppers on the payment page who pay</td><td class="n tdv"><span class="pv">44.6%<em class="up">↑ aim higher</em></span><span class="bt"><i class="" style="width:44.6%"></i></span><small>pay</small></td></tr>
+  <tr><td>Track failed payments, add a retry screen</td><td>Failed payments with a reason recorded</td><td class="n tdv"><span class="pv">0%<em class="up">↑ aim higher</em></span><span class="bt"><i class="" style="width:1.5%"></i></span><small>have a reason</small></td></tr>
+  <tr><td>Gift message and gift wrap in the bag</td><td>Orders with a gift message or wrap</td><td class="n tdv"><span class="pv">0%<em class="up">↑ aim higher</em></span><span class="bt"><i class="" style="width:1.5%"></i></span><small>option not offered yet</small></td></tr>
+ </table></div>
+ <h3 class="fh">A/B tests</h3>
+ <div class="tw"><table class="mt">
+  <tr><th>What we test</th><th>What we measure</th><th>Why it’s worth testing</th></tr>
+  <tr><td>“Added to bag” pop-up</td><td>Shoppers who open the bag after adding, per 100</td><td>Gets more shoppers into the bag; GIVA and PN Gadgil already use it</td></tr>
+  <tr><td>Related pieces in the bag</td><td>Items per order and average order value</td><td>Can raise order value, as CaratLane does with “Complete Your Look”</td></tr>
+  <tr><td>Card offers (HDFC, ICICI)</td><td>Paid per 100 bag users at ₹25K and above, and discount cost</td><td>Can lift high-value bags (₹50K+ pay at 0.55 per 100); the test sizes the lift against the discount</td></tr>
+  <tr><td>Juspay autofill</td><td>Checkout started to paid, per 100</td><td>Fewer fields to fill, so a faster checkout</td></tr>
+  <tr><td>Store visit, CRM call and video call (₹25K+ carts)</td><td>% of ₹25K+ bag users who pay</td><td>Gives high-value shoppers a person to talk to before they pay</td></tr>
+  <tr><td>Diamond details (carat, clarity) on the bag line</td><td>Diamond bags that start checkout, per 100</td><td>Answers the questions diamond buyers have, right where they decide</td></tr>
+  <tr><td>Multi-channel cart recovery and price-drop alert (₹25K+ carts)</td><td>Orders recovered per 100 left carts, against a group that gets no message</td><td>Brings back shoppers who left; GIVA sends a WhatsApp within 30 minutes</td></tr>
+ </table></div>
+ <p class="note">Phone users, 17 Oct–13 Nov 2026, except the MIA500 figure (all devices: 9,294 refused against 6,091 accepted). Mia’s team says the cart has enough traffic to finish an A/B test in about 3.5 weeks. Before launch, Mia’s desktop checkout-start event needs fixing so bag-to-checkout can be read on every device.</p>
+</section>
+
+<section class="part" id="need">
+ <h2><span class="n">9.</span>What we need from Mia</h2>
+ <ul class="plain">
+  <li><b>Quick checkout partner:</b> is there a reason Mia doesn’t use one (such as GoKwik), where shoppers are recognised by their phone number and their saved address fills in without a separate OTP login? Would Mia consider one, and if not, why not?</li>
+  <li><b>UPI:</b> push UPI up to the highest amount allowed, and tell us what that amount is.</li>
+  <li><b>Gift wrap:</b> is the warehouse able to pack gift wrap now? It was switched off earlier for this reason.</li>
+  <li><b>Card offers:</b> can Mia run HDFC or ICICI card offers in the bag and at payment?</li>
+  <li><b>Coupon rules:</b> eligibility for MIA500, MIAD15 and the birthday code, and whether the offer engine can return a refusal reason.</li>
+  <li><b>Returns terms</b> by item type, before any returns line goes in the bag.</li>
+  <li><b>Tracking:</b> the desktop checkout-start event under review, and the gateway error code on failed payments.</li>
+ </ul>
+</section>
+
+<section class="part" id="next">
+ <h2><span class="n">10.</span>Conclusion: what happens before the prototype</h2>
+ <p class="callout">The loss sits between the bag and checkout, and it is worst for high-value, diamond and gold bags. The P0 issues sit on the three biggest drops and on the ₹25K+ carts that convert worst. In the bag: guest checkout, product and summary in the first fold, plus and minus for quantity, related pieces, gift message and wrap, coupons in one place with clear T&amp;C, savings per code, and the delivery date before the pincode. At the address step: a preselected address. At payment: order summary, UPI limit, payment security, returns and free delivery shown clearly, and failures recorded. For ₹25K+ carts: multi-channel reminders, price-drop alerts, store visits, CRM calls and video calls. We recommend starting there.</p>
+ <ol class="stepper">
+  <li><span class="dot">1</span><div><span class="who">Mia</span><b>Mark each issue Yes or No</b><p>On this page, so the revamp only carries what both teams agree on.</p></div></li>
+  <li><span class="dot">2</span><div><span class="who">Mia</span><b>Confirm what the current stack allows</b><p>For every P0 and P1 item marked Yes: checkout, payment provider and offer engine.</p></div></li>
+  <li><span class="dot">3</span><div><span class="who">Mia</span><b>Answer the open questions</b><p>Section 9, starting with the Titan policy and the coupon rules.</p></div></li>
+  <li><span class="dot">4</span><div><span class="who">Mia and Troopod</span><b>Fix tracking first</b><p>The desktop checkout-start event and the failed-payment reason, so every change can be measured.</p></div></li>
+  <li><span class="dot">5</span><div><span class="who">Troopod</span><b>Prototype the agreed P0 items, phone-first</b><p>The live-rollout changes go out together and are measured before and after. The A/B tests follow, one at a time.</p></div></li>
+ </ol>
+</section>
+
+<footer><p class="note">Sources: GA4 web stream, 17 Oct–13 Nov 2026 (funnel rates against benchmark: 18 Sep–15 Oct 2026); Troopod walkthrough of the bag and checkout on 14 Nov 2026 (390 px desktop window and desktop width, not a real phone); comparison with 15 jewellery and e-commerce sites on 14 Nov 2026; Mia call on 13 Nov 2026.</p></footer>
+</main></div>
+
+<script>
+(function(){
+ const feats=[...document.querySelectorAll('.feat')];
+ const state={};
+ let db=null, readOnly=false;
+ const st=document.getElementById('st');
+ const LS='mia-revamp-decisions';
+ function lsGet(){try{return JSON.parse(localStorage.getItem(LS)||'{}')}catch(e){return {}}}
+ function lsSet(){try{localStorage.setItem(LS,JSON.stringify(state))}catch(e){}}
+ function placePri(id,p){
+  const el=document.querySelector('.feat[data-id="'+id+'"]'); if(!el) return;
+  const sel=el.querySelector('.psel'); sel.value=p; sel.className='psel '+p.toLowerCase(); el.dataset.pri=p;
+  const a=document.querySelector('#priority .pt2 a[href="#f-'+id+'"]'); const blk=document.querySelector('.pb[data-p="'+p+'"] table');
+  if(a&&blk){const tr=a.closest('tr'); const body=blk.tBodies[0]||blk; if(tr.parentNode!==body) body.appendChild(tr);}
+  document.querySelectorAll('.pb[data-p]').forEach(b=>{const n=b.querySelectorAll('.pt2 a').length; const c=b.querySelector('.pn'); if(c) c.textContent=n;});
+ }
+ function paint(id){
+  const el=document.querySelector('.feat[data-id="'+id+'"]'); if(!el) return;
+  const s=state[id]||{};
+  el.querySelector('.yes').checked=s.choice==='yes';
+  el.querySelector('.no').checked=s.choice==='no';
+  const r=el.querySelector('.why'); if(document.activeElement!==r) r.value=s.reason||'';
+  placePri(id,s.priority||el.querySelector('.psel').dataset.default);
+  el.classList.toggle('y',s.choice==='yes'); el.classList.toggle('x',s.choice==='no');
+ }
+ function counts(){
+  let y=0,n=0; feats.forEach(f=>{const c=(state[f.dataset.id]||{}).choice; if(c==='yes')y++; else if(c==='no')n++;});
+  document.getElementById('cy').textContent=y; document.getElementById('cn').textContent=n; document.getElementById('co').textContent=feats.length-y-n;
+ }
+ const pending={};
+ async function save(id,el){
+  const s=state[id]||{choice:null,reason:''};
+  const flag=el.querySelector('.saved');
+  if(!db||readOnly){lsSet(); flag.textContent=db?'':'Saved here'; return;}
+  flag.textContent='Saving…';
+  try{ await db.doc('decisions/'+id).set({choice:s.choice||null,reason:s.reason||'',priority:s.priority||null,updatedAt:new Date().toISOString()}); flag.textContent='Saved'; setTimeout(()=>{if(flag.textContent==='Saved')flag.textContent=''},1500);}
+  catch(e){ if(e&&e.code==='invalid_argument'){readOnly=true; st.textContent='View only: your choices stay in this browser.'; lsSet(); flag.textContent='Saved here';} else flag.textContent='Not saved'; }
+ }
+ feats.forEach(el=>{
+  const id=el.dataset.id, y=el.querySelector('.yes'), n=el.querySelector('.no'), r=el.querySelector('.why');
+  function setChoice(c){ state[id]=Object.assign({reason:''},state[id],{choice:c}); paint(id); counts(); save(id,el); }
+  const ps=el.querySelector('.psel'); ps.addEventListener('change',()=>{ state[id]=Object.assign({choice:null,reason:''},state[id],{priority:ps.value}); paint(id); save(id,el); });
+  y.addEventListener('change',()=>setChoice(y.checked?'yes':null));
+  n.addEventListener('change',()=>setChoice(n.checked?'no':null));
+  r.addEventListener('input',()=>{ state[id]=Object.assign({choice:null},state[id],{reason:r.value}); clearTimeout(pending[id]); pending[id]=setTimeout(()=>save(id,el),700); });
+ });
+ Object.assign(state,lsGet()); feats.forEach(f=>paint(f.dataset.id)); counts();
+ document.getElementById('copy').addEventListener('click',()=>{
+  const lines=feats.map(f=>{const s=state[f.dataset.id]||{}; const c=s.choice==='yes'?'YES':s.choice==='no'?'NO':'OPEN'; return f.dataset.id+' ['+(s.priority||f.querySelector('.psel').dataset.default)+'] '+f.dataset.title+': '+c+(s.reason?' ('+s.reason+')':'');});
+  const txt=lines.join('\n');
+  const done=()=>{st.textContent='Decisions copied.'};
+  if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(txt).then(done,()=>fallback(txt));} else fallback(txt);
+  function fallback(t){const ta=document.createElement('textarea');ta.value=t;document.body.appendChild(ta);ta.select();try{document.execCommand('copy');done();}catch(e){st.textContent='Select and copy the text below.';}ta.remove();}
+ });
+ if(window.claude&&window.claude.use){
+  const timer=setTimeout(()=>{st.textContent='Saved choices can’t be reached yet.'},10000);
+  window.claude.use('db').then(async d=>{
+   if(!d){clearTimeout(timer); st.textContent='Choices save in this browser only.'; return;}
+   db=d;
+   try{const u=await window.claude.use('user'); if(u&&u.can){const w=await u.can('data.write'); if(w===false){readOnly=true;}}}catch(e){}
+   db.collection('decisions').onSnapshot(snap=>{
+    if(!snap.metadata.fromCache){clearTimeout(timer); st.textContent=readOnly?'View only: you can see the team’s choices.':'Choices save for everyone on this page.';}
+    snap.docs.forEach(doc=>{const v=doc.data(); if(v){state[doc.id]={choice:v.choice||null,reason:v.reason||'',priority:v.priority||null}; paint(doc.id);}});
+    counts();
+   },e=>{clearTimeout(timer); st.textContent='Saved choices can’t be reached; using this browser.'; db=null;});
+  }).catch(()=>{clearTimeout(timer); st.textContent='Choices save in this browser only.';});
+ } else { st.textContent='Choices save in this browser. When done, tap Download as CSV and email it to Troopod.'; }
+})();
+(function(){
+ const q=v=>'"'+String(v==null?'':v).replace(/"/g,'""')+'"';
+ function build(){
+  const rows=[['ID','Step','Priority','How it goes live','Change','Problem today','Decision','Reason']];
+  document.querySelectorAll('.feat').forEach(f=>{
+   const y=f.querySelector('.yes').checked, n=f.querySelector('.no').checked;
+   rows.push([f.dataset.id,f.dataset.stage,f.querySelector('.psel').value,f.dataset.test,f.dataset.title,f.dataset.prob,y?'Yes':n?'No':'Not decided',f.querySelector('.why').value.trim()]);
+  });
+  return '\ufeff'+rows.map(r=>r.map(q).join(',')).join('\r\n');
+ }
+ const st=document.getElementById('st');
+ document.getElementById('csv').addEventListener('click',async()=>{
+  const csv=build(); const name='Mia_Checkout_Revamp_decisions.csv';
+  try{
+   const d=window.claude&&window.claude.use?await window.claude.use('downloads'):null;
+   if(d){const r=await d.save({filename:name,data:new Blob([csv],{type:'text/csv'})}); st.textContent=r&&r.status==='saved'?'CSV downloaded. Please share it with Troopod.':'CSV ready. Please share it with Troopod.'; return;}
+  }catch(e){ if(e&&e.code==='declined'){st.textContent='Download cancelled.'; return;} }
+  try{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv'}));a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove();},1000);st.textContent='CSV downloaded. Please email it to Troopod.';return;}catch(e){}
+  try{await navigator.clipboard.writeText(csv); st.textContent='Download isn’t available here, so the CSV was copied. Paste it into a sheet and share it with Troopod.';}
+  catch(e){st.textContent='Download isn’t available here. Use Copy decisions instead.';}
+ });
+})();
+(function(){
+ const fb=[...document.querySelectorAll('.ftabs button')];
+ fb.forEach(bt=>bt.addEventListener('click',()=>{fb.forEach(x=>x.setAttribute('aria-pressed',x===bt?'true':'false'));document.querySelectorAll('.flow[data-k]').forEach(f=>f.hidden=f.dataset.k!==bt.dataset.k);const K={all:['3.71%','44.6%'],k25:['2.8%','38.2%'],k2550:['4.6%','43.1%'],k50:['2.1%','36.5%'],u25:['3.8%','50.8%']}[bt.dataset.k];document.getElementById('kv1').textContent=K[0];document.getElementById('kv2').textContent=K[1];}));
+})();
+(function(){
+ const btns=[...document.querySelectorAll('.filt button')];
+ btns.forEach(bt=>bt.addEventListener('click',()=>{
+  btns.forEach(x=>x.setAttribute('aria-pressed',x===bt?'true':'false'));
+  const f=bt.dataset.f;
+  document.querySelectorAll('.feat').forEach(el=>{
+   const open=!el.classList.contains('y')&&!el.classList.contains('x');
+   el.hidden=!(f==='all'||(f==='open'?open:el.dataset.pri===f));
+  });
+  document.querySelectorAll('.stage').forEach(s=>{s.hidden=!s.querySelector('.feat:not([hidden])');});
+ }));
+})();
+(function(){
+ const parts=[...document.querySelectorAll('section.part')];
+ const links=[...document.querySelectorAll('.snav a')];
+ parts.forEach((p,i)=>{
+  const nv=document.createElement('nav'); nv.className='pager'; nv.setAttribute('aria-label','Next and previous section');
+  const prev=parts[i-1], next=parts[i+1];
+  const t=s=>s.querySelector('h2').textContent.replace(/^\d+\.\s*/,'');
+  nv.innerHTML=(prev?'<a class="pv" href="#'+prev.id+'"><small>Previous</small>'+t(prev)+'</a>':'<span></span>')+(next?'<a class="nx" href="#'+next.id+'"><small>Next</small>'+t(next)+'</a>':'<span></span>');
+  p.appendChild(nv);
+ });
+ function route(){
+  const h=decodeURIComponent(location.hash.slice(1))||'why';
+  const tgt=document.getElementById(h);
+  const part=tgt?(tgt.classList.contains('part')?tgt:tgt.closest('section.part')):null;
+  const show=part||parts[0];
+  parts.forEach(p=>p.hidden=p!==show);
+  links.forEach(a=>a.setAttribute('aria-current',a.dataset.sec===show.id?'page':'false'));
+  const act=links.find(a=>a.dataset.sec===show.id); if(act&&act.scrollIntoView&&window.innerWidth<900) act.scrollIntoView({block:'nearest',inline:'center'});
+  if(tgt&&tgt!==show){requestAnimationFrame(()=>tgt.scrollIntoView({block:'start'}));} else window.scrollTo(0,0);
+ }
+ window.addEventListener('hashchange',route); route();
+})();
+</script>
+
+</body>
+</html>
