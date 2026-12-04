@@ -698,6 +698,34 @@ html,body{margin:0}
 #mia .kaddr.busy b{opacity:.45}
 #mia .kchg{font:800 12px var(--sans);color:#C2445A}
 @media (prefers-reduced-motion:reduce){#mia .screen.slidein,#mia .kme.on,#mia .kpin.land .khead,#mia .pbag i.pop,#mia .pbag.hit{animation:none}}
+
+/* open items tab */
+.otab{border:1px solid #EEE7E5;background:#fff;border-radius:999px;padding:9px 16px;font:800 12.5px 'Nunito Sans';color:#555;cursor:pointer;display:inline-flex;align-items:center;gap:8px}
+.otab b{background:#F1ECEB;color:#8C8C8C;border-radius:999px;padding:1px 8px;font-size:11px}
+.otab.on{background:#1C1C1C;color:#fff;border-color:#1C1C1C} .otab.on b{background:#D14A61;color:#fff}
+.pg.openv .ptabs button.on{background:none;color:#8C8C8C} .pg.openv .ptabs button.on i{background:#F1ECEB;color:#8C8C8C}
+.popen{display:none;max-width:1180px;margin:0 auto;padding:22px 28px 60px}
+.pg.openv .pstage{display:none} .pg.openv .popen{display:block}
+.ohead{display:flex;justify-content:space-between;align-items:flex-end;gap:16px;flex-wrap:wrap;margin-bottom:18px}
+.ohead h2{margin:0;font:600 26px 'Fraunces',Georgia,serif;color:#1C1C1C}
+.ohead p{margin:4px 0 0;max-width:640px;font-size:13.5px;color:#8C8C8C}
+.ohead button{border:1px solid #E5DCDA;background:#fff;border-radius:999px;padding:9px 16px;font:800 12.5px 'Nunito Sans';color:#A83850;cursor:pointer}
+.ogrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px;align-items:start}
+@media (max-width:900px){.ogrid{grid-template-columns:1fr}}
+.ogrp{background:#fff;border-radius:18px;padding:18px 18px 6px;box-shadow:0 2px 16px rgba(34,34,34,.06)}
+.ogt{margin:0;font:600 18px 'Fraunces',Georgia,serif;color:#1C1C1C;display:flex;align-items:center;gap:8px}
+.ogt span{font:800 11px 'Nunito Sans';background:#FCEEF1;color:#A83850;border-radius:999px;padding:2px 9px}
+.ogs{margin:2px 0 8px;font-size:12.5px;color:#8C8C8C}
+.oit{display:flex;gap:12px;padding:12px 0;border-top:1px dashed #EEE7E5}
+.oit .on{flex-shrink:0;width:26px;height:26px;border-radius:50%;background:#F5F1F0;color:#555;font:800 12px/26px 'Nunito Sans';text-align:center}
+.oit > div{flex:1;min-width:0}
+.ot{margin:0;font:800 14px/1.35 'Nunito Sans';color:#1C1C1C}
+.oid{display:inline-block;margin-right:7px;font:800 10.5px 'Nunito Sans';letter-spacing:.4px;color:#A83850;border:1px solid #F2C9D1;border-radius:6px;padding:1px 6px;vertical-align:1px}
+.ow{margin:3px 0 0;font-size:13px;line-height:1.45;color:#555}
+.oa{margin:6px 0 0;font-size:13px;line-height:1.45;color:#4A4A4A;background:#FAF7F6;border-radius:10px;padding:7px 10px}
+.oa b{color:#C2445A}
+.oin{display:block;width:100%;margin-top:8px;border:0;border-bottom:1.5px dashed #DCCFD2;background:transparent;padding:6px 2px;font:600 12.5px 'Nunito Sans';color:#1C1C1C;outline:none}
+.oin:focus{border-bottom-color:#C2445A}
 </style></head>
 <body>
 <div class="pg">
@@ -713,6 +741,7 @@ html,body{margin:0}
       <button data-u="new" class="on">New shopper</button>
       <button data-u="returning">Returning</button>
     </div>
+    <button class="otab" id="openTab" type="button">Open items <b>21</b></button>
   </div>
 </div>
 <div class="pstage">
@@ -1285,6 +1314,7 @@ html,body{margin:0}
     <button class="preset" id="preset">Reset the demo</button>
   </div>
 </div>
+<section class="popen" id="openView" aria-label="Open items"><div class="ohead"><div><h2>Open items</h2><p>What this link does not do yet, and what to ask. Built items whose number or wording needs a yes are in each point’s Confirm with Mia box.</p></div><button type="button" id="copyOpen">Copy list</button></div><div class="ogrid"><div class="ogrp"><p class="ogt">Dropped on purpose <span>3</span></p><p class="ogs">Taken out by a decision, can come back</p><div class="oit" data-t="1. Video call with a store expert"><span class="on">1</span><div><p class="ot"><span class="oid">F44</span>Video call with a store expert</p><p class="ow">Dropped on the 13 Nov call: not enough store staff online.</p><p class="oa"><b>Ask:</b> Could it run as a small pilot, say only for ₹50K+ bags?</p><input class="oin" data-k="o1" type="text" placeholder="Answer from Piyush" aria-label="Answer from Piyush"></div></div><div class="oit" data-t="2. Book a store visit for ₹25K+ bags"><span class="on">2</span><div><p class="ot"><span class="oid">F42</span>Book a store visit for ₹25K+ bags</p><p class="ow">Taken off the bag to keep it clean.</p><p class="oa"><b>Ask:</b> Does SFRA have the store list and slot booking? It can come back as one link under gift wrap.</p><input class="oin" data-k="o2" type="text" placeholder="Answer from Piyush" aria-label="Answer from Piyush"></div></div><div class="oit" data-t="3. Price-drop alert opt-in in the bag"><span class="on">3</span><div><p class="ot"><span class="oid">F32</span>Price-drop alert opt-in in the bag</p><p class="ow">Taken off the bag.</p><p class="oa"><b>Ask:</b> Can Mia track price drops and send them on WhatsApp or email? The opt-in only makes sense if it can.</p><input class="oin" data-k="o3" type="text" placeholder="Answer from Piyush" aria-label="Answer from Piyush"></div></div></div><div class="ogrp"><p class="ogt">Not in this link <span>6</span></p><p class="ogs">Was in the earlier full prototype, or not built here</p><div class="oit" data-t="4. Cart recovery on WhatsApp, SMS and email"><span class="on">4</span><div><p class="ot"><span class="oid">F33</span>Cart recovery on WhatsApp, SMS and email</p><p class="ow">Messages within the hour, next day and after 2-3 days are not on this page.</p><p class="oa"><b>Ask:</b> Which CRM and WhatsApp provider does Mia use, and can it fire on an abandoned bag?</p><input class="oin" data-k="o4" type="text" placeholder="Answer from Piyush" aria-label="Answer from Piyush"></div></div><div class="oit" data-t="5. CRM call-back for left ₹25K+ bags"><span class="on">5</span><div><p class="ot"><span class="oid">F43</span>CRM call-back for left ₹25K+ bags</p><p class="ow">Not on this page.</p><p class="oa"><b>Ask:</b> Is there a call team that can pick up these tasks?</p><input class="oin" data-k="o5" type="text" placeholder="Answer from Piyush" aria-label="Answer from Piyush"></div></div><div class="oit" data-t="6. Out-of-stock state"><span class="on">6</span><div><p class="ot"><span class="oid">F10</span>Out-of-stock state</p><p class="ow">Built in the page, but no tab or point opens it.</p><p class="oa"><b>Ask:</b> Fine to show it on the call from the size sheet?</p><input class="oin" data-k="o6" type="text" placeholder="Answer from Piyush" aria-label="Answer from Piyush"></div></div><div class="oit" data-t="7. Desktop (1280px) view"><span class="on">7</span><div><p class="ot">Desktop (1280px) view</p><p class="ow">This link shows the phone only.</p><p class="oa"><b>Ask:</b> Do you need desktop screens before you start building?</p><input class="oin" data-k="o7" type="text" placeholder="Answer from Piyush" aria-label="Answer from Piyush"></div></div><div class="oit" data-t="8. Payment Before screen"><span class="on">8</span><div><p class="ot">Payment Before screen</p><p class="ow">On the Payment step the left phone still shows the live bag, not the live payment page.</p><p class="oa"><b>Ask:</b> Can you share a capture of today&#x27;s payment page?</p><input class="oin" data-k="o8" type="text" placeholder="Answer from Piyush" aria-label="Answer from Piyush"></div></div><div class="oit" data-t="9. Login for an existing account"><span class="on">9</span><div><p class="ot">Login for an existing account</p><p class="ow">Only guest checkout is shown. The returning shopper is taken as already signed in. The OTP login path is not shown.</p><p class="oa"><b>Ask:</b> Should we show how a signed-out returning shopper logs in?</p><input class="oin" data-k="o9" type="text" placeholder="Answer from Piyush" aria-label="Answer from Piyush"></div></div></div><div class="ogrp"><p class="ogt">Shown, but not working <span>9</span></p><p class="ogs">Needs Mia&#x27;s systems or data</p><div class="oit" data-t="10. Delivery date before the pincode"><span class="on">10</span><div><p class="ot"><span class="oid">F20</span>Delivery date before the pincode</p><p class="ow">A new shopper sees Add address to see the date.</p><p class="oa"><b>Ask:</b> Can the serviceability or EDD API run on the bag page from IP or the last pincode?</p><input class="oin" data-k="o10" type="text" placeholder="Answer from Piyush" aria-label="Answer from Piyush"></div></div><div class="oit" data-t="11. Diamond clarity and certificate link"><span class="on">11</span><div><p class="ot"><span class="oid">F45</span>Diamond clarity and certificate link</p><p class="ow">Only carat and the count are on the bag line.</p><p class="oa"><b>Ask:</b> Does the SFRA product data carry clarity and a certificate URL?</p><input class="oin" data-k="o11" type="text" placeholder="Answer from Piyush" aria-label="Answer from Piyush"></div></div><div class="oit" data-t="12. Size change and gross weight"><span class="on">12</span><div><p class="ot"><span class="oid">F40</span>Size change and gross weight</p><p class="ow">The size sheet uses sample sizes. Changing size does not change price or gold weight. Size guide does nothing.</p><p class="oa"><b>Ask:</b> Do you get price and weight per size from the variant API?</p><input class="oin" data-k="o12" type="text" placeholder="Answer from Piyush" aria-label="Answer from Piyush"></div></div><div class="oit" data-t="13. Bank offers"><span class="on">13</span><div><p class="ot"><span class="oid">F19</span>Bank offers</p><p class="ow">HDFC and ICICI show [Offer] in place of real values.</p><p class="oa"><b>Ask:</b> What are the live card offers and their terms?</p><input class="oin" data-k="o13" type="text" placeholder="Answer from Piyush" aria-label="Answer from Piyush"></div></div><div class="oit" data-t="14. Gift card balance check"><span class="on">14</span><div><p class="ot"><span class="oid">F41</span>Gift card balance check</p><p class="ow">The button is there but not connected.</p><p class="oa"><b>Ask:</b> Is there an API for the gift card service?</p><input class="oin" data-k="o14" type="text" placeholder="Answer from Piyush" aria-label="Answer from Piyush"></div></div><div class="oit" data-t="15. Pay with saved UPI"><span class="on">15</span><div><p class="ot"><span class="oid">F26</span>Pay with saved UPI</p><p class="ow">Shown as a concept.</p><p class="oa"><b>Ask:</b> Does Mia&#x27;s Juspay plan include saved UPI or express checkout?</p><input class="oin" data-k="o15" type="text" placeholder="Answer from Piyush" aria-label="Answer from Piyush"></div></div><div class="oit" data-t="16. Payment failure reason"><span class="on">16</span><div><p class="ot"><span class="oid">F27</span>Payment failure reason</p><p class="ow">The reason shown is a sample.</p><p class="oa"><b>Ask:</b> Can Juspay&#x27;s error code reach the failure screen and the analytics event? 452 failures are logged as (not set) today.</p><input class="oin" data-k="o16" type="text" placeholder="Answer from Piyush" aria-label="Answer from Piyush"></div></div><div class="oit" data-t="17. Map in the address sheet"><span class="on">17</span><div><p class="ot">Map in the address sheet</p><p class="ow">A still map of Karol Bagh that you can drag. Search does not work. Use current location only re-centres.</p><p class="oa"><b>Ask:</b> Does Mia have a Google Maps key with Places and Geocoding?</p><input class="oin" data-k="o17" type="text" placeholder="Answer from Piyush" aria-label="Answer from Piyush"></div></div><div class="oit" data-t="18. Plus on Complete the look"><span class="on">18</span><div><p class="ot"><span class="oid">F03</span>Plus on Complete the look</p><p class="ow">It turns into a tick but does not add the piece, so 100% off making charges does not unlock.</p><p class="oa"><b>Ask:</b> Can a piece be added to the bag straight from the bag page?</p><input class="oin" data-k="o18" type="text" placeholder="Answer from Piyush" aria-label="Answer from Piyush"></div></div></div><div class="ogrp"><p class="ogt">To decide <span>3</span></p><p class="ogs">Goes against what was said on 13 Nov</p><div class="oit" data-t="19. EMI available under cards"><span class="on">19</span><div><p class="ot">EMI available under cards</p><p class="ow">The 13 Nov call said EMI and Pay Later are not allowed across Titan brands.</p><p class="oa"><b>Ask:</b> Remove the line?</p><input class="oin" data-k="o19" type="text" placeholder="Answer from Piyush" aria-label="Answer from Piyush"></div></div><div class="oit" data-t="20. NeuCoins and gift card in the bag"><span class="on">20</span><div><p class="ot"><span class="oid">F41</span>NeuCoins and gift card in the bag</p><p class="ow">The 13 Nov note said points and gift cards stay on checkout.</p><p class="oa"><b>Ask:</b> Keep them in the bag or move them back?</p><input class="oin" data-k="o20" type="text" placeholder="Answer from Piyush" aria-label="Answer from Piyush"></div></div><div class="oit" data-t="21. Added to bag"><span class="on">21</span><div><p class="ot"><span class="oid">F02</span>Added to bag</p><p class="ow">The bag opens straight away after Add to Bag.</p><p class="oa"><b>Ask:</b> Or show the Added to bag sheet with View bag and Continue shopping?</p><input class="oin" data-k="o21" type="text" placeholder="Answer from Piyush" aria-label="Answer from Piyush"></div></div></div></div></section>
 </div>
 <script>
 const ROOT = document.getElementById('mia'), SCR = document.getElementById('miaScroll');
@@ -1908,6 +1938,31 @@ document.getElementById("copyNotes").addEventListener("click", ()=>{
 });
 paintNotes();
 document.getElementById("preset").addEventListener("click", ()=>{ try{ localStorage.removeItem("mia_v3"); }catch(e){} Object.assign(state, DEF); setPins(false); setUser("new"); setTab("pdp?user=new"); document.querySelectorAll(".co").forEach(c=>c.classList.remove("on")); location.hash = "#index"; setTimeout(()=>location.hash = "pdp?user=new", 40); });
+
+/* open items tab */
+(function(){
+  const pg = document.querySelector(".pg"), tab = document.getElementById("openTab"), OK = "mia_open_notes";
+  let on = {}; try { on = JSON.parse(localStorage.getItem(OK) || "{}"); } catch(e){ on = {}; }
+  const show = v => { pg.classList.toggle("openv", v); tab.classList.toggle("on", v); try { sessionStorage.setItem("mia_openv", v ? "1" : ""); } catch(e){} if (v) scrollTo(0,0); };
+  tab.addEventListener("click", ()=> show(!pg.classList.contains("openv")));
+  document.getElementById("ptabs").addEventListener("click", ()=> show(false), true);
+  document.getElementById("utgl").addEventListener("click", ()=> show(false), true);
+  document.querySelectorAll(".oin").forEach(i=>{ i.value = on[i.dataset.k] || ""; i.addEventListener("input", ()=>{ on[i.dataset.k] = i.value; try { localStorage.setItem(OK, JSON.stringify(on)); } catch(e){} }); });
+  document.getElementById("copyOpen").addEventListener("click", e=>{
+    const lines = ["Mia checkout revamp: open items"];
+    document.querySelectorAll(".ogrp").forEach(g=>{
+      lines.push("", g.querySelector(".ogt").firstChild.textContent.trim());
+      g.querySelectorAll(".oit").forEach(it=>{
+        const a = it.querySelector(".oin").value.trim();
+        lines.push(it.dataset.t + ": " + it.querySelector(".ow").textContent + " Ask: " + it.querySelector(".oa").textContent.replace(/^Ask:\s*/,"") + (a ? " Answer: " + a : ""));
+      });
+    });
+    const txt = lines.join("\n"), btn = e.currentTarget;
+    const done = ()=>{ btn.textContent = "Copied"; setTimeout(()=> btn.textContent = "Copy list", 1600); };
+    if (navigator.clipboard) navigator.clipboard.writeText(txt).then(done, ()=> prompt("Copy the list", txt)); else prompt("Copy the list", txt);
+  });
+  try { if (sessionStorage.getItem("mia_openv")) show(true); } catch(e){}
+})();
 document.addEventListener("DOMContentLoaded", ()=>{ setPins(false); if (!location.hash || location.hash === "#" || location.hash === "#index") location.hash = "pdp?user=" + USER; setUser(USER); setTab(location.hash.slice(1)); });
 </script>
 </body></html>
