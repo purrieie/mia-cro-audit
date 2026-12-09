@@ -1224,12 +1224,18 @@ body{overflow-x:hidden;overflow-x:clip}
 /* Mia's own desktop container: 15px gutters, 1110 / 1205 / 1320 max (measured on miabytanishq.com) */
 @media (min-width:1024px){
   #mia .page,#mia .hdr-in{max-width:none;padding-left:15px;padding-right:15px}
-  #mia .bagL > .colA > .giftc{order:2}
-  #mia .bagL > .colA > .recCard{order:3}
 }
 @media (min-width:1280px){ #mia .page,#mia .hdr-in{max-width:1110px} }
 @media (min-width:1300px){ #mia .page,#mia .hdr-in{max-width:1205px} }
 @media (min-width:1400px){ #mia .page,#mia .hdr-in{max-width:1320px} #mia .bagL,#mia .two{grid-template-columns:minmax(0,1fr) 400px} }
+
+/* desktop bag line: remove on the Your bag heading line, size chip beside the piece name */
+@media (min-width:1024px){
+  #mia section[aria-label="Your bag"] > .row{position:relative}
+  #mia section[aria-label="Your bag"] #rmX{position:absolute;top:-32px;right:-6px;margin:0}
+  #mia section[aria-label="Your bag"] > .row > .col .szchip{position:absolute;top:0;right:0;margin:0}
+  #mia section[aria-label="Your bag"] > .row > .col .t-prod{padding-right:150px}
+}
 
 </style></head>
 <body>
