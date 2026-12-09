@@ -1169,8 +1169,6 @@ body{overflow-x:hidden;overflow-x:clip}
   #mia .btn.d-only{display:flex!important}
   #mia.pad-sticky .page{padding-bottom:64px}
   #mia .page{padding:28px 32px 64px;max-width:1180px}
-  #mia .hdr-in{max-width:1180px;height:68px;padding:0 32px}
-  #mia .hdr .logo{width:40px;height:40px}
   #mia .hdr-t{font-size:16px}
 
   /* bag */
@@ -1236,6 +1234,11 @@ body{overflow-x:hidden;overflow-x:clip}
   #mia section[aria-label="Your bag"] > .row > .col .szchip{position:absolute;top:0;right:0;margin:0}
   #mia section[aria-label="Your bag"] > .row > .col .t-prod{padding-right:150px}
 }
+
+/* header and logo at Mia's live sizes: 70px bar, 50px logo on desktop, 45px on phone */
+#mia .hdr-in{height:70px}
+#mia .hdr .logo{width:45px;height:45px}
+@media (min-width:1024px){ #mia .hdr .logo{width:50px;height:50px} }
 
 </style></head>
 <body>
