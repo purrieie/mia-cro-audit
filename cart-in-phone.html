@@ -1221,6 +1221,15 @@ body{overflow-x:hidden;overflow-x:clip}
   #mia #totCard .secure{margin-top:10px;padding:8px 10px}
   #mia #totCard .btn.d-only{margin-top:12px!important}
 }
+/* Mia's own desktop container: 15px gutters, 1110 / 1205 / 1320 max (measured on miabytanishq.com) */
+@media (min-width:1024px){
+  #mia .page,#mia .hdr-in{max-width:none;padding-left:15px;padding-right:15px}
+  #mia .bagL > .colA > .giftc{order:2}
+  #mia .bagL > .colA > .recCard{order:3}
+}
+@media (min-width:1280px){ #mia .page,#mia .hdr-in{max-width:1110px} }
+@media (min-width:1300px){ #mia .page,#mia .hdr-in{max-width:1205px} }
+@media (min-width:1400px){ #mia .page,#mia .hdr-in{max-width:1320px} #mia .bagL,#mia .two{grid-template-columns:minmax(0,1fr) 400px} }
 
 </style></head>
 <body>
